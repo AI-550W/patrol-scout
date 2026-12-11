@@ -83,7 +83,10 @@ window.Sim3D = (function () {
     if (scene) disposeScene();
 
     const grid = map.grid || [];
-    COLS = map.cols; ROWS = map.rows; CELL = map.cell || 0.5;
+    COLS = map.cols; ROWS = map.rows;
+    // 米/格：map.json 的字段是 cell_size（Gazebo 生成器也用它），
+    // 别写成 map.cell —— 改了格宽后 3D 会与物理尺度对不上
+    CELL = map.cell_size || map.cell || 0.5;
     W = COLS * CELL; DEPTH = ROWS * CELL; CX = W / 2; CZ = DEPTH / 2;
     const MARKERS = map.markers || {};
     rooms = Object.keys(MARKERS).filter((n) => n !== "起点");
