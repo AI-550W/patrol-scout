@@ -1,0 +1,683 @@
+<?xml version="1.0" ?>
+<sdf version="1.10">
+  <world name="house_patrol">
+    <!-- 物理与必备系统插件（Gazebo Harmonic） -->
+    <physics name='patrol_px' type='dart' default='true'>
+      <max_step_size>0.004</max_step_size>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <scene>
+      <ambient>0.35 0.35 0.35 1</ambient>
+      <background>0.70 0.78 0.86 1</background>
+    </scene>
+    <light type='directional' name='sun'>
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 20 0 0 0</pose>
+      <diffuse>0.95 0.95 0.92 1</diffuse>
+      <specular>0.15 0.15 0.15 1</specular>
+      <direction>-0.35 0.25 -0.90</direction>
+    </light>
+    <light type='directional' name='fill'>
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 20 0 0 0</pose>
+      <diffuse>0.35 0.36 0.40 1</diffuse>
+      <specular>0 0 0 1</specular>
+      <direction>0.45 -0.35 -0.80</direction>
+    </light>
+    <model name='ground'>
+      <static>true</static>
+      <link name='link'>
+        <collision name='col'><geometry><plane>
+          <normal>0 0 1</normal><size>100 100</size>
+        </plane></geometry>
+          <surface><friction>
+            <ode><mu>1.5</mu><mu2>1.5</mu2></ode>
+            <dart><mu>1.5</mu></dart>
+          </friction></surface>
+        </collision>
+        <visual name='vis'><geometry><plane>
+          <normal>0 0 1</normal><size>100 100</size>
+        </plane></geometry>
+          <material><ambient>0.88 0.88 0.88 1</ambient>
+          <diffuse>0.88 0.88 0.88 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name='house_center'>
+      <static>true</static>
+      <pose>5.0000 6.2500 -0.05 0 0 0</pose>
+      <link name='link'>
+        <visual name='vis_house_center'><geometry><cylinder>
+          <radius>0.12</radius><length>0.01</length>
+        </cylinder></geometry>
+          <material><ambient>0.20 0.20 0.20 1</ambient>
+          <diffuse>0.20 0.20 0.20 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <!-- 墙体：20 列 x 25 行，共 80 段合并墙 -->
+    <model name='walls'>
+      <static>true</static>
+      <link name="wall_r0_c9">
+        <pose>4.7500 0.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r0_c14">
+        <pose>7.5000 0.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r0_c18">
+        <pose>9.5000 0.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r1_c9">
+        <pose>4.7500 0.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r1_c14">
+        <pose>7.2500 0.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r1_c19">
+        <pose>9.7500 0.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r2_c9">
+        <pose>4.7500 1.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r2_c14">
+        <pose>7.2500 1.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r2_c16">
+        <pose>8.2500 1.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r2_c19">
+        <pose>9.7500 1.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r3_c9">
+        <pose>4.7500 1.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r3_c14">
+        <pose>7.2500 1.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r3_c16">
+        <pose>8.2500 1.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r3_c19">
+        <pose>9.7500 1.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r4_c9">
+        <pose>4.7500 2.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r4_c14">
+        <pose>7.2500 2.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r4_c19">
+        <pose>9.7500 2.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r5_c9">
+        <pose>4.7500 2.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r5_c14">
+        <pose>7.2500 2.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r5_c19">
+        <pose>9.7500 2.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r6_c9">
+        <pose>4.7500 3.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r6_c14">
+        <pose>7.2500 3.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r6_c19">
+        <pose>9.7500 3.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r7_c9">
+        <pose>4.7500 3.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r7_c19">
+        <pose>9.7500 3.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r8_c5">
+        <pose>3.7500 4.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>2.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>2.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r8_c14">
+        <pose>8.5000 4.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>3.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>3.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r9_c19">
+        <pose>9.7500 4.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r10_c19">
+        <pose>9.7500 5.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r11_c5">
+        <pose>2.7500 5.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r11_c14">
+        <pose>8.5000 5.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>3.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>3.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r12_c5">
+        <pose>2.7500 6.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r12_c14">
+        <pose>8.5000 6.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>3.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>3.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r13_c5">
+        <pose>2.7500 6.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r13_c14">
+        <pose>7.2500 6.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r13_c19">
+        <pose>9.7500 6.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r14_c0">
+        <pose>1.5000 7.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>3.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>3.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r14_c14">
+        <pose>7.2500 7.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r14_c19">
+        <pose>9.7500 7.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r15_c0">
+        <pose>0.2500 7.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r15_c14">
+        <pose>8.0000 7.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>2.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>2.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r15_c19">
+        <pose>9.7500 7.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r16_c0">
+        <pose>0.2500 8.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r16_c19">
+        <pose>9.7500 8.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r17_c0">
+        <pose>0.2500 8.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r17_c5">
+        <pose>2.7500 8.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r17_c19">
+        <pose>9.7500 8.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r18_c0">
+        <pose>0.5000 9.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r18_c5">
+        <pose>2.7500 9.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r18_c14">
+        <pose>7.2500 9.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r18_c19">
+        <pose>9.7500 9.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r19_c0">
+        <pose>0.2500 9.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r19_c3">
+        <pose>1.7500 9.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r19_c5">
+        <pose>2.7500 9.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r19_c14">
+        <pose>7.2500 9.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r19_c19">
+        <pose>9.7500 9.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r20_c0">
+        <pose>0.2500 10.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r20_c3">
+        <pose>1.7500 10.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r20_c5">
+        <pose>3.0000 10.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r20_c8">
+        <pose>4.2500 10.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r20_c13">
+        <pose>7.0000 10.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r20_c19">
+        <pose>9.7500 10.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r21_c0">
+        <pose>0.2500 10.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r21_c3">
+        <pose>1.7500 10.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r21_c5">
+        <pose>3.0000 10.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r21_c13">
+        <pose>7.0000 10.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r21_c19">
+        <pose>9.7500 10.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r22_c0">
+        <pose>0.2500 11.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r22_c3">
+        <pose>1.7500 11.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r22_c5">
+        <pose>2.7500 11.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r22_c14">
+        <pose>7.2500 11.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r22_c19">
+        <pose>9.7500 11.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r23_c0">
+        <pose>0.2500 11.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r23_c5">
+        <pose>2.7500 11.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r23_c14">
+        <pose>7.2500 11.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r23_c19">
+        <pose>9.7500 11.7500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r24_c0">
+        <pose>0.5000 12.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r24_c4">
+        <pose>2.5000 12.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r24_c14">
+        <pose>7.2500 12.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>0.5000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+      <link name="wall_r24_c18">
+        <pose>9.5000 12.2500 0.6000 0 0 0</pose>
+        <collision name='col'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry></collision>
+        <visual name='vis'><geometry><box><size>1.0000 0.5000 1.2000</size></box></geometry><material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+      </link>
+    </model>
+    <!-- 房间地标：9 个 -->
+    <model name='room_markers'>
+      <static>true</static>
+      <link name="mark_1">
+        <pose>4.2500 12.2500 0.011 0 0 0</pose>
+        <visual name='vis'><geometry><cylinder><radius>0.20</radius><length>0.022</length></cylinder></geometry><material><ambient>0.1 0.85 0.25 1.0</ambient><diffuse>0.1 0.85 0.25 1.0</diffuse><specular>0.2 0.2 0.2 1</specular></material></visual>
+      </link>
+      <link name="mark_2">
+        <pose>5.7500 0.2500 0.011 0 0 0</pose>
+        <visual name='vis'><geometry><cylinder><radius>0.20</radius><length>0.022</length></cylinder></geometry><material><ambient>0.95 0.55 0.15 1.0</ambient><diffuse>0.95 0.55 0.15 1.0</diffuse><specular>0.2 0.2 0.2 1</specular></material></visual>
+      </link>
+      <link name="mark_3">
+        <pose>6.2500 1.7500 0.011 0 0 0</pose>
+        <visual name='vis'><geometry><cylinder><radius>0.20</radius><length>0.022</length></cylinder></geometry><material><ambient>0.65 0.3 0.9 1.0</ambient><diffuse>0.65 0.3 0.9 1.0</diffuse><specular>0.2 0.2 0.2 1</specular></material></visual>
+      </link>
+      <link name="mark_4">
+        <pose>8.7500 2.7500 0.011 0 0 0</pose>
+        <visual name='vis'><geometry><cylinder><radius>0.20</radius><length>0.022</length></cylinder></geometry><material><ambient>0.15 0.75 0.7 1.0</ambient><diffuse>0.15 0.75 0.7 1.0</diffuse><specular>0.2 0.2 0.2 1</specular></material></visual>
+      </link>
+      <link name="mark_5">
+        <pose>8.2500 4.7500 0.011 0 0 0</pose>
+        <visual name='vis'><geometry><cylinder><radius>0.20</radius><length>0.022</length></cylinder></geometry><material><ambient>0.95 0.8 0.2 1.0</ambient><diffuse>0.95 0.8 0.2 1.0</diffuse><specular>0.2 0.2 0.2 1</specular></material></visual>
+      </link>
+      <link name="mark_6">
+        <pose>8.7500 6.7500 0.011 0 0 0</pose>
+        <visual name='vis'><geometry><cylinder><radius>0.20</radius><length>0.022</length></cylinder></geometry><material><ambient>0.95 0.35 0.55 1.0</ambient><diffuse>0.95 0.35 0.55 1.0</diffuse><specular>0.2 0.2 0.2 1</specular></material></visual>
+      </link>
+      <link name="mark_7">
+        <pose>4.7500 7.2500 0.011 0 0 0</pose>
+        <visual name='vis'><geometry><cylinder><radius>0.20</radius><length>0.022</length></cylinder></geometry><material><ambient>0.4 0.8 0.3 1.0</ambient><diffuse>0.4 0.8 0.3 1.0</diffuse><specular>0.2 0.2 0.2 1</specular></material></visual>
+      </link>
+      <link name="mark_8">
+        <pose>1.7500 8.7500 0.011 0 0 0</pose>
+        <visual name='vis'><geometry><cylinder><radius>0.20</radius><length>0.022</length></cylinder></geometry><material><ambient>0.75 0.75 0.75 1.0</ambient><diffuse>0.75 0.75 0.75 1.0</diffuse><specular>0.2 0.2 0.2 1</specular></material></visual>
+      </link>
+      <link name="mark_9">
+        <pose>8.7500 8.7500 0.011 0 0 0</pose>
+        <visual name='vis'><geometry><cylinder><radius>0.20</radius><length>0.022</length></cylinder></geometry><material><ambient>0.2 0.55 0.95 1.0</ambient><diffuse>0.2 0.55 0.95 1.0</diffuse><specular>0.2 0.2 0.2 1</specular></material></visual>
+      </link>
+    </model>
+    <!-- 房间中文名地板贴图（俯视可见） -->
+    <model name='room_labels'>
+      <static>true</static>
+      <pose>0 0 0.005 0 0 0</pose>
+      <link name='label_link'>
+        <visual name='labels_vis'>
+          <geometry><mesh>
+            <uri>file://labels/floor_labels.obj</uri>
+          </mesh></geometry>
+        </visual>
+      </link>
+    </model>
+    <!-- 巡检小车（差速轮 + DiffDrive） -->
+    <model name="patrol_robot" canonical_link="chassis">
+      <pose>4.2500 12.2500 0.115 0 0 0</pose>
+      <link name="chassis">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.01</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.01</iyy><iyz>0</iyz><izz>0.01</izz>
+          </inertia>
+        </inertial>
+        <visual name='vis_robot_chassis'><geometry><box>
+          <size>0.30 0.22 0.12</size></box></geometry>
+          <material><ambient>0.90 0.15 0.15 1</ambient>
+          <diffuse>0.90 0.15 0.15 1</diffuse>
+          <specular>0.3 0.3 0.3 1</specular></material>
+        </visual>
+        <collision name='col'><geometry><box>
+          <size>0.18 0.13 0.10</size></box></geometry></collision>
+        <!-- 前后万向支撑球（caster）：差速车上只有两个轮子时，沿前进方向
+             没有任何支撑点，车体会绕 X 轴翻倒（"车头栽地、轮子悬空"）。
+             这里在车身底面前后各加一个小球做第三/第四支点，构成稳定四点支撑。
+             给极低摩擦(mu=0.03)，只做支撑、不产生行进阻力；不设 visual，画面里看不见。 -->
+        <collision name='caster_front'>
+          <pose>0.10 0 -0.100 0 0 0</pose>
+          <geometry><sphere><radius>0.02</radius></sphere></geometry>
+          <surface><friction>
+            <ode><mu>0.03</mu><mu2>0.03</mu2></ode>
+            <dart><mu>0.03</mu></dart>
+          </friction></surface>
+        </collision>
+        <collision name='caster_rear'>
+          <pose>-0.10 0 -0.100 0 0 0</pose>
+          <geometry><sphere><radius>0.02</radius></sphere></geometry>
+          <surface><friction>
+            <ode><mu>0.03</mu><mu2>0.03</mu2></ode>
+            <dart><mu>0.03</mu></dart>
+          </friction></surface>
+        </collision>
+      </link>
+      <link name="left_wheel">
+        <pose relative_to="chassis">0 0.10 -0.07 -1.5708 0 0</pose>
+        <inertial>
+          <mass>0.1</mass>
+          <inertia>
+            <ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.001</iyy><iyz>0</iyz><izz>0.001</izz>
+          </inertia>
+        </inertial>
+        <visual name='vis'><geometry><cylinder>
+          <radius>0.05</radius><length>0.03</length>
+        </cylinder></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient>
+          <diffuse>0.1 0.1 0.1 1</diffuse></material>
+        </visual>
+        <collision name='col'><geometry><cylinder>
+          <radius>0.05</radius><length>0.03</length>
+        </cylinder></geometry>
+          <surface>
+            <friction>
+              <!-- mu = 滚动方向摩擦，mu2 = 侧向摩擦。
+                   侧向必须大，否则球/短圆柱会横着滑，车走不直、无法循 A* 路径。 -->
+              <ode><mu>1.2</mu><mu2>1.5</mu2></ode>
+              <dart><mu>1.2</mu></dart>
+            </friction>
+            <bounce><restitution_coefficient>0</restitution_coefficient></bounce>
+            <contact>
+              <ode><min_depth>0.0005</min_depth><max_vel>0.1</max_vel></ode>
+              <dart><collide_bitmask>0x01</collide_bitmask></dart>
+            </contact>
+          </surface>
+        </collision>
+      </link>
+      <link name="right_wheel">
+        <pose relative_to="chassis">0 -0.10 -0.07 -1.5708 0 0</pose>
+        <inertial>
+          <mass>0.1</mass>
+          <inertia>
+            <ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.001</iyy><iyz>0</iyz><izz>0.001</izz>
+          </inertia>
+        </inertial>
+        <visual name='vis'><geometry><cylinder>
+          <radius>0.05</radius><length>0.03</length>
+        </cylinder></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient>
+          <diffuse>0.1 0.1 0.1 1</diffuse></material>
+        </visual>
+        <collision name='col'><geometry><cylinder>
+          <radius>0.05</radius><length>0.03</length>
+        </cylinder></geometry>
+          <surface>
+            <friction>
+              <!-- mu = 滚动方向摩擦，mu2 = 侧向摩擦。
+                   侧向必须大，否则球/短圆柱会横着滑，车走不直、无法循 A* 路径。 -->
+              <ode><mu>1.2</mu><mu2>1.5</mu2></ode>
+              <dart><mu>1.2</mu></dart>
+            </friction>
+            <bounce><restitution_coefficient>0</restitution_coefficient></bounce>
+            <contact>
+              <ode><min_depth>0.0005</min_depth><max_vel>0.1</max_vel></ode>
+              <dart><collide_bitmask>0x01</collide_bitmask></dart>
+            </contact>
+          </surface>
+        </collision>
+      </link>
+      <joint name="left_wheel_joint" type="revolute">
+        <parent>chassis</parent><child>left_wheel</child>
+        <axis><xyz expressed_in='__model__'>0 1 0</xyz>
+          <limit><lower>-1e9</lower><upper>1e9</upper><effort>50</effort><velocity>50</velocity></limit>
+        </axis>
+        <dynamics><damping>0.05</damping><friction>0.0</friction></dynamics>
+      </joint>
+      <joint name="right_wheel_joint" type="revolute">
+        <parent>chassis</parent><child>right_wheel</child>
+        <axis><xyz expressed_in='__model__'>0 1 0</xyz>
+          <limit><lower>-1e9</lower><upper>1e9</upper><effort>50</effort><velocity>50</velocity></limit>
+        </axis>
+        <dynamics><damping>0.05</damping><friction>0.0</friction></dynamics>
+      </joint>
+      <plugin filename="gz-sim-diff-drive-system"
+              name="gz::sim::systems::DiffDrive">
+        <left_joint>left_wheel_joint</left_joint>
+        <right_joint>right_wheel_joint</right_joint>
+        <wheel_separation>0.20</wheel_separation>
+        <wheel_radius>0.05</wheel_radius>
+        <odom_publish_frequency>20</odom_publish_frequency>
+        <topic>/cmd_vel</topic>
+        <odom_topic>/odom</odom_topic>
+        <frame_id>odom</frame_id>
+        <child_frame_id>chassis</child_frame_id>
+        <!-- 速度/加速度限值：必须显式写。只写轮距和轮半径时，部分版本
+             会把 max_linear_acceleration 之类的默认值取成 0，
+             结果就是"收到 /cmd_vel 但轮速被限成 0"，车纹丝不动。 -->
+        <max_linear_acceleration>2.0</max_linear_acceleration>
+        <min_linear_acceleration>-2.0</min_linear_acceleration>
+        <max_angular_acceleration>4.0</max_angular_acceleration>
+        <min_angular_acceleration>-4.0</min_angular_acceleration>
+        <max_linear_velocity>1.0</max_linear_velocity>
+        <min_linear_velocity>-1.0</min_linear_velocity>
+        <max_angular_velocity>2.0</max_angular_velocity>
+        <min_angular_velocity>-2.0</min_angular_velocity>
+      </plugin>
+      <!-- 位姿发布器：把本模型的真实世界位姿（物理引擎 ground truth）以固定
+           频率发布到 gz 话题 /patrol_robot_pose。
+
+           为什么必须挂这个插件：SceneBroadcaster 只发 /world/<world>/pose/info
+           这种"全场景打包"话题，**不会**生成 /world/<world>/model/<名字>/pose。
+           之前 bridge 里配的正是那个不存在的名字 → ROS 侧有发布者却永远 0 帧，
+           导航节点因此永远拿不到真实位姿。
+
+           为什么显式写 <topic>：官方默认话题名是按"作用域名 + /pose"拼的，
+           不同小版本拼出来的前缀不完全一致（有的带 /model/ 有的不带）。
+           直接给死一个话题名，就不用再猜。 -->
+      <plugin filename="gz-sim-pose-publisher-system"
+              name="gz::sim::systems::PosePublisher">
+        <topic>/patrol_robot_pose</topic>
+        <publish_link_pose>false</publish_link_pose>
+        <publish_visual_pose>false</publish_visual_pose>
+        <publish_collision_pose>false</publish_collision_pose>
+        <publish_sensor_pose>false</publish_sensor_pose>
+        <publish_model_pose>true</publish_model_pose>
+        <use_pose_vector_msg>false</use_pose_vector_msg>
+        <update_frequency>50</update_frequency>
+      </plugin>
+    </model>
+  </world>
+</sdf>

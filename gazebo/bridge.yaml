@@ -1,0 +1,47 @@
+# ros_gz_bridge 桥接配置：ROS 2 <-> Gazebo Harmonic
+#
+# 四条通道的分工：
+#   /cmd_vel     ROS 导航节点 -> Gazebo 小车（唯一的下行指令）
+#   /odom        Gazebo DiffDrive -> ROS（轮式里程计，兜底定位）
+#   /robot_pose  Gazebo PosePublisher -> ROS（真实位姿，首选定位）
+#   /clock       仿真时钟 -> ROS（时间同步，避免现实时间与仿真时间混用）
+
+- ros_topic_name: "/cmd_vel"
+  gz_topic_name: "/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/odom"
+  gz_topic_name: "/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# /robot_pose: 小车真实世界位姿（物理引擎算出来的 ground truth）。
+#
+# 【曾经的坑，务必别再改回去】
+#   原来这里写的是 /world/house_patrol/model/patrol_robot/pose —— 这个 gz 话题
+#   **根本不存在**。SceneBroadcaster 只发布打包话题
+#   /world/<world>/pose/info 与 /world/<world>/dynamic_pose/info，
+#   不会按"每个模型一个 pose 话题"生成。
+#   bridge 是"先建 ROS 发布者、再等 gz 数据"，所以 ros2 topic info 会显示
+#   Publisher count: 1，看着像正常，其实永远等不到数据 —— 这就是
+#   "位姿有发布者但 0.0 Hz" 的真因。
+#
+#   正确做法：模型里挂 gz-sim-pose-publisher-system 插件
+#   （publish_model_pose + use_pose_vector_msg=false + 显式 <topic>），
+#   它把单模型位姿发到 /patrol_robot_pose。
+- ros_topic_name: "/robot_pose"
+  gz_topic_name: "/patrol_robot_pose"
+  ros_type_name: "geometry_msgs/msg/PoseStamped"
+  gz_type_name: "gz.msgs.Pose"
+  direction: GZ_TO_ROS
+
+# 仿真时钟：不桥的话 ROS 侧用现实时间，航位推算会与仿真时间差 3 倍以上，
+# 表现为"指令要转 90°，仿真里只转了 27°"，车斜着跑偏。
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS

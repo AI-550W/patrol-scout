@@ -1,0 +1,208 @@
+# 室内巡检机器人 Demo · 户型图 → 3D 仿真 → 一句话巡检
+
+> 给一张户型图，说一句「先去卫生间，再去厨房，最后去阳台」，小车就在 3D 房子里自己走过去。
+
+一个可以 30 分钟跑起来的具身智能入门 Demo：**自然语言 → 地图 → 路径规划 → 速度控制 → 仿真小车**，全链路纯 Python + ROS 2 + Gazebo，不需要训练任何模型。
+
+<!-- 建议在 GitHub 仓库首页替换成你自己录的 GIF，录制与转 GIF 方法见 docs/record-demo.md -->
+![户型俯视图](docs/images/floorplan_top.png)
+
+---
+
+## 这个 Demo 做了什么
+
+| 输入 | 过程 | 输出 |
+|---|---|---|
+| 一张户型图（`house.png`） | 自动识别墙体，生成 20×25 栅格地图 | `map.json` |
+| 一句自然语言（中文） | 规则 / LLM 解析成任务序列：客厅 → 厨房 → 阳台 | 目标点列表 |
+| 目标点列表 | A\* 全局规划 + Pure Pursuit 跟踪（20 Hz 闭环） | `/cmd_vel` 速度指令 |
+| 速度指令 | Gazebo 差速轮模型执行，物理引擎算真实位姿 | 小车在 3D 房子里跑起来 |
+
+三种跑法，从「零依赖」到「真机就绪」：
+
+| 模式 | 命令 | 需要什么 | 用途 |
+|---|---|---|---|
+| 2D 卡通仿真 | `run_patrol.bat` | 只要 Python | 5 秒看懂导航闭环 |
+| 浏览器 3D | `run_3d.bat` | 只要浏览器 | 录屏、给同事演示 |
+| **Gazebo + ROS 2** | `bash gazebo/run_gazebo.sh` + `bash gazebo/run_nav.sh` | WSL2 / Ubuntu + ROS 2 Jazzy | 真 3D 物理、接真机 |
+
+---
+
+## 为什么是 Gazebo + ROS 2
+
+一句话：**Gazebo 负责「世界」，ROS 2 负责「通信」。**
+
+- 纯 Gazebo 也能发速度指令，但它的接口是 gz-transport，换一台真车就得重写一遍代码；
+- 接上 ROS 2 后，导航代码只认 `/odom`（我在哪）和 `/cmd_vel`（怎么走）两个话题——**仿真和真机用的是同一套话题名**，改后端不用改算法；
+- 两者之间由 `ros_gz_bridge` 做双向翻译，这就是本仓库 `gazebo/bridge.yaml` 的全部作用。
+
+```
+         ┌────────────────────────── ROS 2 ──────────────────────────┐
+         │  patrol_nav.py                                           │
+ 一句话 →│  解析指令 → A* 全局路径 → Pure Pursuit 跟踪 → /cmd_vel    │
+         │        ↑ /odom（里程计，兜底）  ↑ /robot_pose（真实位姿）  │
+         └───────────────┬───────────────────────▲──────────────────┘
+                         │ ros_gz_bridge         │
+         ┌───────────────▼───────────────────────┴──────────────────┐
+         │  Gazebo Harmonic                                         │
+         │  DiffDrive 插件（把速度变成轮速） + DART 物理（撞墙会停）  │
+         │  场景由 map.json 生成：墙 / 地板 / 房间牌 / 红色小车       │
+         └──────────────────────────────────────────────────────────┘
+```
+
+> 更详细的组件与数据流说明见 [docs/architecture.md](docs/architecture.md)。
+
+---
+
+## 快速开始
+
+### A. 零依赖：2D 仿真（Windows / macOS / Linux 都行）
+
+```bash
+pip install -r requirements.txt
+python patrol.py --offline            # 关键词解析，不需要 API Key
+python patrol.py --offline --no-window # 只要日志，最快验证
+```
+
+### B. 浏览器 3D
+
+```bash
+python gen_web3d.py     # map.json → web3d/scene_data.js
+# 然后直接双击 web3d/index.html（或 run_3d.bat）
+```
+
+### C. Gazebo + ROS 2（主线）
+
+环境：**WSL2 + Ubuntu 24.04 + ROS 2 Jazzy + Gazebo Harmonic**。完整步骤见 [docs/setup-wsl-ros2.md](docs/setup-wsl-ros2.md)，浓缩版：
+
+```bash
+# 1) 装 ROS 2 Jazzy 与 ros_gz（略，见文档）
+sudo apt install ros-jazzy-ros-gz
+
+# 2) 生成 3D 世界（改过 map.json 才需要重跑；仓库已带一份现成的 house.sdf）
+python3 gazebo/gen_gazebo_world.py
+
+# 3) 终端一：启动 Gazebo
+bash gazebo/run_gazebo.sh
+
+# 4) 终端二：说一句话，让车开
+bash gazebo/run_nav.sh "先去卫生间，再去厨房，最后去阳台"
+```
+
+看到红色小车在房子里跑起来，就到了。
+
+**视角操作**：开局是默认视角，鼠标左键拖动旋转、滚轮缩放。想看小车，在左侧 Entity Tree 里 **右键 `patrol_robot` → Follow**。
+
+**常用辅助脚本**：
+
+| 脚本 | 作用 |
+|---|---|
+| `gazebo/diag.sh` | 体检：进程 / 话题 / 仿真时钟 / 频率，跑不动先跑它 |
+| `gazebo/test_move.sh` | 只测「车到底动不动」，分步给结论 |
+| `gazebo/restart_clean.sh` | 清残留进程 → 重新生成 → 重启 Gazebo |
+
+---
+
+## 目录结构
+
+```
+indoor_patrol_robot/
+├── config.json                  # 房间名、栅格列数、默认指令
+├── house.png                    # 户型图原图
+├── map.json                     # 栅格地图（自动生成，可手工微调）
+│
+├── auto_map.py                  # 户型图 → 自动提取墙体 + OCR 房间名
+├── map_builder.py               # 手工标注工具（鼠标点墙 / 标房间）
+├── grid_map.py                  # 栅格、坐标换算、A* 寻路
+├── navigation.py                # Pure Pursuit 跟踪控制
+├── robot_base.py                # 机器人抽象接口（换后端只改这里）
+├── sim_robot.py                 # 后端①：差分轮运动学（2D）
+├── ros2_robot.py                # 后端②：ROS 2（/odom + /cmd_vel）
+├── patrol.py                    # 2D 主流程：解析 → 任务 → 导航 → 日志
+│
+├── gen_web3d.py                 # map.json → 浏览器 3D 场景数据
+├── web3d/                       # 浏览器 3D 前端（Three.js）
+│
+├── gazebo/
+│   ├── gen_gazebo_world.py      # map.json → house.sdf（墙/地板/房间牌/小车）
+│   ├── make_labels.py           # 生成中文房间标牌贴图（可选）
+│   ├── house.sdf                # 生成好的 3D 世界，可直接加载
+│   ├── labels/                  # 标牌贴图资产
+│   ├── bridge.yaml              # ROS 2 ↔ Gazebo 话题桥（4 条通道）
+│   ├── patrol_nav.py            # Gazebo 版导航：定位/规划/控制/撞墙脱困
+│   ├── run_gazebo.sh            # 启动 Gazebo（软件渲染回退已内置）
+│   ├── run_nav.sh               # 一句话指令 → 开跑
+│   ├── diag.sh                  # 链路诊断
+│   ├── test_move.sh             # 运动自检
+│   ├── restart_clean.sh         # 一键清场重启
+│   └── deprecated/              # 历史脚本（视图控制等），已不再使用
+│
+└── docs/                        # 架构说明、环境搭建、录制说明
+```
+
+---
+
+## 关键设计
+
+**1. 算法与后端解耦**
+
+所有上层代码只依赖 `RobotBase` 三个方法：`get_pose()` 读位姿、`set_velocity(v, w)` 发速度、`step(dt)` 推进一周期。仿真后端用运动学实现，ROS 2 后端用话题实现，所以 `navigation.py` 在仿真和真机上逐字相同。
+
+**2. 定位分两路，优先用真值**
+
+- `/robot_pose`：Gazebo 物理引擎给出的**真实位姿**（ground truth），首选；
+- `/odom`：轮式里程计，作为兜底；首帧会做锚点标定，避免第二条任务从原点重新算。
+
+注意：**本 Demo 没有 SLAM**，位置直接来自仿真真值。真机上必须换成轮速+IMU 融合、或 SLAM / AMCL——这也是接真机时唯一「算法层不通用」的地方。
+
+**3. 时间必须用仿真时钟**
+
+不桥接 `/clock` 时，ROS 侧按现实时间跑，仿真里 RTF≈0.3，表现为「该转 90° 只转了 27°」，车斜着冲出走廊。`bridge.yaml` 里的 `/clock` 映射不是可选项。
+
+**4. 撞墙要能自己脱困**
+
+`patrol_nav.py` 里有卡住检测：连续 16 个控制周期「有速度指令但位移 < 2 cm」判定为撞墙，随后倒车 + 转向 + 重新规划。没有这段，车会顶着墙一直推到超时。
+
+---
+
+## 换成你自己的户型图
+
+1. 把平面图存成 `house.png`（正向朝上，墙线清晰）；
+2. `python auto_map.py house.png` — 自动提取墙体、OCR 房间名，生成 `map.json`；
+3. 识别不准就 `python map_builder.py house.png` 手工修格子（左键切墙/空地，右键标房间，Enter 保存）；
+4. 重新生成 3D 世界：`python gazebo/gen_gazebo_world.py`；
+5. 想换房间中文牌：`python gazebo/make_labels.py` 后重跑第 4 步。
+
+`config.json` 里可改栅格列数（越大越精细）、每格米数、默认指令。
+
+---
+
+## 常见问题
+
+**Q：为什么不用 Nav2？**
+Nav2 是完整导航栈，但配置成本高。这个 Demo 用 200 行 A\* + Pure Pursuit 把闭环讲清楚；需要动态避障、多传感器融合时再迁移到 Nav2，`RobotBase` 接口不用动。
+
+**Q：WSL 里 Gazebo 黑屏 / 卡顿？**
+`run_gazebo.sh` 已设 `LIBGL_ALWAYS_SOFTWARE=1` 走软件渲染。核显机器 RTF 会低于 1，属于正常，导航按仿真时间走，不影响正确性。
+
+**Q：一定要装 ROS 2 才能跑吗？**
+不。只想看效果，模式 A / B 只要 Python + 浏览器。ROS 2 是为了「换真机不改代码」这件事。
+
+**Q：支持动态障碍物吗？**
+当前只做静态栅格规划。路上突然放个箱子，小车不会绕，靠撞墙检测停车脱困。要真正避障需要激光雷达 + 局部规划（见下）。
+
+---
+
+## 后续要做的
+
+- [ ] 接激光雷达 `/scan` + 局部避障（DWA / TEB），处理动态障碍
+- [ ] 用 SLAM（slam_toolbox / Cartographer）替代 ground truth 定位
+- [ ] 接 VLM：摄像头画面 → 多模态模型判断「这是不是厨房、地面有没有水渍」
+- [ ] 巡检结果回传（拍照存证 + 生成巡检报告）
+- [ ] 迁到 Nav2，跑通真实底盘
+
+---
+
+## License
+
+[MIT](LICENSE)

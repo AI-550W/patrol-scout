@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>室内自主导航 · 3D 仿真</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:rgba(15,23,42,.86); --line:rgba(148,163,184,.22);
+    --txt:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#34d399;
+    --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);
+    font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;color:var(--txt)}
+  #stage{position:fixed;inset:0}
+  canvas{display:block}
+
+  #panel{position:fixed;left:18px;top:18px;width:330px;max-height:calc(100% - 36px);
+    overflow-y:auto;background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:16px;padding:18px;
+    box-shadow:0 18px 48px rgba(0,0,0,.45)}
+  #panel::-webkit-scrollbar{width:6px}
+  #panel::-webkit-scrollbar-thumb{background:rgba(148,163,184,.3);border-radius:3px}
+  h1{font-size:16px;margin:0 0 4px;letter-spacing:.5px}
+  h1 span{color:var(--accent)}
+  .sub{font-size:11px;color:var(--muted);margin-bottom:16px;line-height:1.5}
+  label{display:block;font-size:11px;color:var(--muted);margin:12px 0 6px;letter-spacing:.5px}
+  textarea{width:100%;height:64px;resize:none;background:rgba(2,6,23,.6);color:var(--txt);
+    border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:12px;
+    font-family:inherit;line-height:1.5;outline:none}
+  textarea:focus{border-color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .chip{font-size:10px;color:var(--muted);background:rgba(148,163,184,.1);
+    border:1px solid var(--line);border-radius:20px;padding:3px 9px;cursor:pointer}
+  .chip:hover{color:var(--accent);border-color:var(--accent)}
+  .row{display:flex;gap:7px;margin-top:10px}
+  button{flex:1;background:rgba(56,189,248,.14);color:var(--accent);
+    border:1px solid rgba(56,189,248,.4);border-radius:9px;padding:8px 4px;
+    font-size:11px;cursor:pointer;font-family:inherit;transition:.15s}
+  button:hover{background:rgba(56,189,248,.26)}
+  button.primary{background:var(--accent);color:#082032;font-weight:bold;border-color:var(--accent)}
+  button.primary:hover{background:#7dd3fc}
+  button.ghost{background:rgba(148,163,184,.08);color:var(--muted);border-color:var(--line)}
+  button.ghost:hover{color:var(--txt);border-color:var(--muted)}
+  .seg{display:flex;gap:5px;margin-top:6px}
+  .seg button.active{background:var(--accent);color:#082032;border-color:var(--accent)}
+  input[type=range]{width:100%;accent-color:var(--accent);margin-top:4px}
+
+  .divider{height:1px;background:var(--line);margin:15px 0}
+  .status{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+  .dot.run{background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 1s infinite}
+  .dot.done{background:var(--ok)}
+  @keyframes pulse{50%{opacity:.35}}
+  #task-list{display:flex;flex-direction:column;gap:5px}
+  .task{display:flex;align-items:center;gap:8px;font-size:11px;padding:6px 9px;
+    border-radius:8px;background:rgba(148,163,184,.07);border:1px solid transparent}
+  .task .idx{width:17px;height:17px;border-radius:50%;background:rgba(148,163,184,.2);
+    display:grid;place-items:center;font-size:9px;flex:none}
+  .task.cur{border-color:var(--accent);background:rgba(56,189,248,.12)}
+  .task.cur .idx{background:var(--accent);color:#082032}
+  .task.done .idx{background:var(--ok);color:#082032}
+  .task.done{color:var(--muted)}
+  .task .tag{margin-left:auto;font-size:9px;color:var(--muted)}
+  #log{margin-top:10px;max-height:118px;overflow-y:auto;font-size:10px;line-height:1.7;
+    color:var(--muted};background:rgba(2,6,23,.45);border-radius:8px;padding:8px 10px}
+  #log::-webkit-scrollbar{width:4px}
+  #log::-webkit-scrollbar-thumb{background:rgba(148,163,184,.3);border-radius:2px}
+  .log-t{color:#64748b;margin-right:6px}
+  .log-start{color:var(--accent)} .log-arrive{color:var(--ok)} .log-fail{color:var(--bad)}
+
+  #hud{position:fixed;right:18px;top:18px;background:var(--panel);
+    backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:12px;
+    padding:11px 15px;font-size:11px;color:var(--muted);line-height:1.8}
+  #hud b{color:var(--txt);font-size:13px}
+  #hud .k{display:inline-block;width:52px}
+  #tip{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);
+    font-size:10px;color:#64748b;background:rgba(15,23,42,.6);padding:6px 14px;
+    border-radius:20px;white-space:nowrap}
+  #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);
+    font-size:14px;color:var(--muted);z-index:50}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="loading">正在加载 3D 场景…</div>
+
+<div id="panel">
+  <h1>室内自主导航 · <span>3D 仿真</span></h1>
+  <div class="sub">户型图 → 立体场景 → 自然语言指令 → 小车自主巡检</div>
+
+  <label>自然语言指令</label>
+  <textarea id="instruction">先去客厅，再去厨房，最后回起点</textarea>
+  <div class="chips">
+    <div class="chip" data-cmd="去客厅巡检">去客厅</div>
+    <div class="chip" data-cmd="去厨房，然后回起点">厨房+返回</div>
+    <div class="chip" data-cmd="把卧室和卫生间都检查一遍，最后回到起点">全屋巡检</div>
+    <div class="chip" data-cmd="去阳台看看">阳台</div>
+  </div>
+  <div class="row">
+    <button class="primary" id="btn-start">▶ 开始巡检</button>
+    <button class="ghost" id="btn-reset">⟲ 重置</button>
+  </div>
+
+  <div class="divider"></div>
+  <label>观察视角</label>
+  <div class="seg">
+    <button id="view-orbit" class="active">斜视</button>
+    <button id="view-top">俯视</button>
+    <button id="view-follow">车载</button>
+  </div>
+  <label>播放速度 <span id="speed-val" style="color:var(--accent)">3×</span></label>
+  <input type="range" id="speed" min="1" max="8" value="3">
+
+  <div class="divider"></div>
+  <div class="status"><span class="dot" id="status-dot"></span><b id="status-txt">待命</b>
+    <span style="margin-left:auto;color:var(--muted)" id="progress">0 / 0</span></div>
+  <div id="task-list"></div>
+  <div id="log"></div>
+</div>
+
+<div id="hud">
+  <div><span class="k">位置</span><b id="hud-pos">—</b></div>
+  <div><span class="k">朝向</span><b id="hud-yaw">—</b></div>
+  <div><span class="k">路点</span><b id="hud-step">—</b></div>
+</div>
+
+<div id="tip">鼠标左键拖拽旋转 · 滚轮缩放 · 右键平移 · 视角按钮切换</div>
+
+<script src="three.min.js"></script>
+<script src="scene_data.js"></script>
+<script>
+(function(){
+"use strict";
+const D = window.SCENE_DATA;
+if(!D){ document.getElementById('loading').textContent = '缺少 scene_data.js，请先双击 gen_web3d.bat'; return; }
+
+/* ============ 配置 ============ */
+const CFG={MAX_V:0.35,MAX_W:1.2,KV:1.2,KW:1.8,TOL:0.10,DT:0.05,MAX_STEPS:3000,
+           WALL_H:0.9,CAR_COLOR:0xf43f5e,ACCENT:0x38bdf8};
+const COLS=D.cols, ROWS=D.rows, CELL=D.cell, GRID=D.grid;
+const W=COLS*CELL, DEPTH=ROWS*CELL;
+const CX=W/2, CZ=DEPTH/2;
+const MARKERS=D.markers;
+const ROOM_NAMES=Object.keys(MARKERS).filter(n=>n!=='起点');
+
+/* ============ 地图工具（复刻 grid_map.py）============ */
+const toWorld=(c,r)=>({x:(c+0.5)*CELL,y:(r+0.5)*CELL});
+const toCell=(x,y)=>({c:Math.floor(x/CELL),r:Math.floor(y/CELL)});
+function isFree(c,r){return r>=0&&r<ROWS&&c>=0&&c<COLS&&GRID[r][c]!=='#';}
+
+function astarCells(sc,gc){
+  if(!isFree(sc.c,sc.r)||!isFree(gc.c,gc.r))return null;
+  if(sc.c===gc.c&&sc.r===gc.r)return [];
+  const key=(c,r)=>r*COLS+c, startK=key(sc.c,sc.r), goalK=key(gc.c,gc.r);
+  const open=[{c:sc.c,r:sc.r,f:0}], openK=new Set([startK]);
+  const dist={},prev={}; dist[startK]=0;
+  while(open.length){
+    let bi=0; for(let i=1;i<open.length;i++) if(open[i].f<open[bi].f) bi=i;
+    const cur=open.splice(bi,1)[0], ck=key(cur.c,cur.r); openK.delete(ck);
+    if(ck===goalK)break;
+    for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nc=cur.c+dc,nr=cur.r+dr; if(!isFree(nc,nr))continue;
+      const nk=key(nc,nr);
+      let turn=0; if(prev[nk]!==undefined&&(prev[nk].c!==cur.c||prev[nk].r!==cur.r))turn=0.15;
+      const nd=dist[ck]+1+turn;
+      if(nd<(dist[nk]===undefined?Infinity:dist[nk])){
+        dist[nk]=nd; prev[nk]={c:cur.c,r:cur.r};
+        const h=Math.abs(nc-gc.c)+Math.abs(nr-gc.r);
+        if(!openK.has(nk)){open.push({c:nc,r:nr,f:nd+h});openK.add(nk);}
+        else {const it=open.find(o=>o.c===nc&&o.r===nr); if(it)it.f=nd+h;}
+      }
+    }
+  }
+  if(dist[goalK]===undefined)return null;
+  const cells=[]; let node={c:gc.c,r:gc.r};
+  while(node.c!==sc.c||node.r!==sc.r){
+    cells.push(node); node=prev[key(node.c,node.r)]; if(!node)return null;
+  }
+  cells.reverse(); return cells;
+}
+
+/* ============ 自然语言解析（规则 + 别名）============ */
+const ALIAS={ '客厅':['客厅','起居室','大厅'], '厨房':['厨房','做饭'],
+  '阳台':['阳台','晾衣'], '卫生间':['卫生间','厕所','洗手间','浴室'],
+  '卫生间2':['卫生间2','次卫','第二卫生间'],
+  '卧室':['卧室','主卧','睡觉','卧室1'], '卧室2':['卧室2','次卧','书房'],
+  '卧室3':['卧室3','客房'], '起点':['起点','返回','回到','回家','回去'] };
+function parseInstruction(text){
+  const found=[];
+  for(const name of Object.keys(MARKERS)){
+    if(name==='起点')continue;
+    const keys=ALIAS[name]||[name]; let idx=-1;
+    for(const k of keys){const i=text.indexOf(k); if(i>=0&&(idx<0||i<idx))idx=i;}
+    if(idx>=0)found.push({idx,name});
+  }
+  found.sort((a,b)=>a.idx-b.idx);
+  const tasks=found.map(f=>({action:'inspect',target:f.name,cell:MARKERS[f.name]}));
+  if(/起点|返回|回到|回家|回去/.test(text))tasks.push({action:'goto',target:'起点',cell:MARKERS['起点']});
+  if(!tasks.length&&ROOM_NAMES.length)tasks.push({action:'inspect',target:ROOM_NAMES[0],cell:MARKERS[ROOM_NAMES[0]]});
+  return tasks;
+}
+
+/* ============ 预计算全部轨迹帧（复刻 navigation.py 控制律）============ */
+function normalizeAngle(a){return Math.atan2(Math.sin(a),Math.cos(a));}
+function buildFrames(tasks){
+  const frames=[], events=[];
+  const start=MARKERS['起点']||[Math.floor(COLS/2),ROWS-1];
+  let pose={x:(start[0]+0.5)*CELL,y:(start[1]+0.5)*CELL,yaw:-Math.PI/2};
+  tasks.forEach((task,ti)=>{
+    const cell=toCell(pose.x,pose.y);
+    const cells=astarCells(cell,{c:task.cell[0],r:task.cell[1]});
+    if(!cells){events.push({f:frames.length,type:'fail',text:'无法规划到 '+task.target});return;}
+    events.push({f:frames.length,type:'start',text:'前往 '+task.target});
+    for(const cellPt of cells){
+      const wp=toWorld(cellPt.c,cellPt.r);
+      for(let s=0;s<CFG.MAX_STEPS;s++){
+        const dx=wp.x-pose.x,dy=wp.y-pose.y,dist=Math.hypot(dx,dy);
+        if(dist<CFG.TOL)break;
+        const desired=Math.atan2(dy,dx);
+        const err=normalizeAngle(desired-pose.yaw);
+        let v=Math.min(CFG.MAX_V,CFG.KV*dist);
+        if(Math.abs(err)>1.0)v*=0.3;
+        const w=Math.max(-CFG.MAX_W,Math.min(CFG.MAX_W,CFG.KW*err));
+        pose.yaw+=w*CFG.DT; pose.x+=v*Math.cos(pose.yaw)*CFG.DT; pose.y+=v*Math.sin(pose.yaw)*CFG.DT;
+        frames.push({x:pose.x,y:pose.y,yaw:pose.yaw,task:ti});
+      }
+    }
+    events.push({f:Math.max(0,frames.length-1),type:'arrive',text:'✓ 已到达 '+task.target});
+  });
+  events.push({f:frames.length,type:'done',text:'巡检完成'});
+  return {frames,events};
+}
+
+/* ============ Three.js 场景 ============ */
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0b1220);
+scene.fog=new THREE.Fog(0x0b1220,18,42);
+const camera=new THREE.PerspectiveCamera(48,window.innerWidth/window.innerHeight,0.1,200);
+
+scene.add(new THREE.AmbientLight(0xffffff,0.62));
+const sun=new THREE.DirectionalLight(0xffffff,0.85);
+sun.position.set(CX+8,14,CZ+6); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+const sd=sun.shadow.camera; sd.left=-14;sd.right=14;sd.top=14;sd.bottom=-14;sd.near=1;sd.far=50;
+scene.add(sun);
+const hemi=new THREE.HemisphereLight(0x93c5fd,0x1e293b,0.45); scene.add(hemi);
+
+// 底板
+const base=new THREE.Mesh(new THREE.BoxGeometry(W+0.6,0.16,DEPTH+0.6),
+  new THREE.MeshStandardMaterial({color:0x16233b,roughness:0.95}));
+base.position.set(CX,-0.10,CZ); base.receiveShadow=true; scene.add(base);
+
+// 房间配色
+const PALETTE=[0x0e7490,0x4d7c0f,0x7c3aed,0xb45309,0xbe123c,0x1d4ed8,0x047857,0xa21caf];
+const roomColor={}; ROOM_NAMES.forEach((n,i)=>roomColor[n]=PALETTE[i%PALETTE.length]);
+function nearestRoom(c,r){let best=null,bd=1e9;for(const n of ROOM_NAMES){const m=MARKERS[n];const d=(c-m[0])**2+(r-m[1])**2;if(d<bd){bd=d;best=n;}}return best;}
+
+// 地板格 + 墙
+const floorGeo=new THREE.BoxGeometry(CELL*0.98,0.06,CELL*0.98);
+const wallGeo=new THREE.BoxGeometry(CELL,CFG.WALL_H,CELL);
+const wallMat=new THREE.MeshStandardMaterial({color:0x334155,roughness:0.7,metalness:0.05});
+const floorMats={};
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+  const ch=GRID[r][c], p=toWorld(c,r);
+  if(ch==='#'){
+    const wall=new THREE.Mesh(wallGeo,wallMat);
+    wall.position.set(p.x,CFG.WALL_H/2,p.y); wall.castShadow=true; wall.receiveShadow=true; scene.add(wall);
+  }else{
+    const rn=nearestRoom(c,r);
+    const col=rn?roomColor[rn]:0x1e293b;
+    if(!floorMats[col])floorMats[col]=new THREE.MeshStandardMaterial({color:col,roughness:0.85});
+    const f=new THREE.Mesh(floorGeo,floorMats[col]);
+    f.position.set(p.x,0,p.y); f.receiveShadow=true; scene.add(f);
+  }
+}
+
+// 中文文字精灵
+function makeLabel(text,colorHex){
+  const cv=document.createElement('canvas');cv.width=256;cv.height=72;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='rgba(8,15,30,.86)';
+  ctx.beginPath();ctx.roundRect?ctx.roundRect(4,6,248,60,14):ctx.rect(4,6,248,60);ctx.fill();
+  ctx.strokeStyle='#'+colorHex.toString(16).padStart(6,'0');ctx.lineWidth=4;
+  ctx.beginPath();ctx.roundRect?ctx.roundRect(4,6,248,60,14):ctx.rect(4,6,248,60);ctx.stroke();
+  ctx.fillStyle='#f8fafc';ctx.font='bold 30px Microsoft YaHei, sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,128,38);
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  spr.scale.set(1.5,0.42,1); return spr;
+}
+// 房间标记
+for(const n of ROOM_NAMES){
+  const m=MARKERS[n],p=toWorld(m[0],m[1]),col=roomColor[n];
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(CELL*0.36,CELL*0.36,0.03,24),
+    new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:0.45,roughness:0.5}));
+  disc.position.set(p.x,0.06,p.y);scene.add(disc);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.5,8),
+    new THREE.MeshStandardMaterial({color:0x64748b}));
+  pole.position.set(p.x,0.3,p.y);scene.add(pole);
+  const lab=makeLabel(n,col);lab.position.set(p.x,0.78,p.y);scene.add(lab);
+}
+// 起点
+const sp=MARKERS['起点']||[Math.floor(COLS/2),ROWS-1], spw=toWorld(sp[0],sp[1]);
+const startDisc=new THREE.Mesh(new THREE.CylinderGeometry(CELL*0.4,CELL*0.4,0.03,24),
+  new THREE.MeshStandardMaterial({color:0x38bdf8,emissive:0x38bdf8,emissiveIntensity:0.5}));
+startDisc.position.set(spw.x,0.07,spw.y);scene.add(startDisc);
+const startLab=makeLabel('起点/入户',0x38bdf8);startLab.position.set(spw.x,0.72,spw.y);scene.add(startLab);
+
+// 小车模型（车头朝 +X）
+const car=new THREE.Group();scene.add(car);
+const body=new THREE.Mesh(new THREE.BoxGeometry(CELL*0.66,0.20,CELL*0.48),
+  new THREE.MeshStandardMaterial({color:CFG.CAR_COLOR,roughness:0.35,metalness:0.25}));
+body.position.y=0.20;body.castShadow=true;car.add(body);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(CELL*0.34,0.14,CELL*0.4),
+  new THREE.MeshStandardMaterial({color:0x1e293b,roughness:0.3,metalness:0.4}));
+cabin.position.set(-CELL*0.04,0.34,0);cabin.castShadow=true;car.add(cabin);
+const nose=new THREE.Mesh(new THREE.ConeGeometry(CELL*0.13,CELL*0.22,3),
+  new THREE.MeshStandardMaterial({color:0xfbbf24,emissive:0xfbbf24,emissiveIntensity:0.4}));
+nose.rotation.z=-Math.PI/2;nose.position.set(CELL*0.42,0.20,0);car.add(nose);
+const wheelGeo=new THREE.CylinderGeometry(0.075,0.075,0.05,14);
+const wheelMat=new THREE.MeshStandardMaterial({color:0x0f172a,roughness:0.8});
+for(const wx of [0.17,-0.17])for(const wz of [0.13,-0.13]){
+  const wh=new THREE.Mesh(wheelGeo,wheelMat);wh.rotation.x=Math.PI/2;
+  wh.position.set(wx*CELL,0.09,wz*CELL);car.add(wh);
+}
+const halo=new THREE.Mesh(new THREE.RingGeometry(0.34,0.4,32),
+  new THREE.MeshBasicMaterial({color:CFG.ACCENT,side:THREE.DoubleSide,transparent:true,opacity:0.45}));
+halo.rotation.x=-Math.PI/2;halo.position.y=0.02;car.add(halo);
+
+// 轨迹线
+let trailLine=null;
+function setTrail(frames){
+  if(trailLine){scene.remove(trailLine);trailLine.geometry.dispose();}
+  const pts=frames.map(f=>new THREE.Vector3(f.x,0.05,f.y));
+  const geo=new THREE.BufferGeometry().setFromPoints(pts.length?pts:[new THREE.Vector3()]);
+  trailLine=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.9}));
+  trailLine.geometry.setDrawRange(0,0);scene.add(trailLine);
+}
+
+/* ============ 播放控制 ============ */
+const S={frames:[],events:[],head:0,playing:false,speed:3,tasks:[],doneSet:new Set(),evPtr:0};
+function resetCar(){
+  S.playing=false;S.head=0;S.evPtr=0;S.doneSet.clear();
+  car.position.set(spw.x,0,spw.y);car.rotation.y=Math.PI/2;
+  if(trailLine)trailLine.geometry.setDrawRange(0,0);
+  setDot('');setStatus('待命');setProgress(0,0);renderTasks();
+  document.getElementById('hud-step').textContent='—';
+}
+function startRun(){
+  const text=document.getElementById('instruction').value.trim();
+  if(!text){addLog('请先输入指令','fail');return;}
+  const tasks=parseInstruction(text); if(!tasks.length){addLog('未识别到任何房间','fail');return;}
+  S.tasks=tasks; const r=buildFrames(tasks);
+  S.frames=r.frames;S.events=r.events;
+  setTrail(S.frames);resetCar();
+  S.playing=true;setDot('run');setStatus('巡检中');setProgress(0,tasks.length);renderTasks();
+  document.getElementById('log').innerHTML='';
+  addLog('解析到 '+tasks.length+' 个任务：'+tasks.map(t=>t.target).join(' → '));
+}
+function tick(){
+  if(!S.playing||!S.frames.length)return;
+  S.head+=S.speed;
+  if(S.head>=S.frames.length){S.head=S.frames.length;S.playing=false;setDot('done');setStatus('已完成');}
+  const f=S.frames[Math.min(S.head,S.frames.length-1)];
+  car.position.set(f.x,0,f.y);car.rotation.y=-f.yaw;
+  if(trailLine)trailLine.geometry.setDrawRange(0,S.head+1);
+  // 事件
+  while(S.evPtr<S.events.length&&S.events[S.evPtr].f<=S.head){
+    const e=S.events[S.evPtr++];
+    addLog(e.text,e.type==='fail'?'fail':e.type==='arrive'?'arrive':e.type==='start'?'start':'');
+    if(e.type==='arrive'){
+      const t=S.tasks.find(t=>e.text.includes(t.target));
+      if(t)S.doneSet.add(t.target);
+    }
+  }
+  setProgress(S.doneSet.size,S.tasks.length);renderTasks();
+  document.getElementById('hud-pos').textContent=f.x.toFixed(2)+' , '+f.y.toFixed(2);
+  document.getElementById('hud-yaw').textContent=Math.round(f.yaw*180/Math.PI)+'°';
+  document.getElementById('hud-step').textContent=S.head+' / '+S.frames.length;
+}
+
+/* ============ 相机 ============ */
+const cam={mode:'orbit',theta:0.85,phi:0.95,dist:Math.max(W,DEPTH)*1.05,tx:CX,tz:CZ};
+function updateCamera(){
+  if(cam.mode==='follow'){
+    camera.up.set(0,1,0);
+    const bx=car.position.x-Math.cos(-car.rotation.y)*1.4;
+    const bz=car.position.z-Math.sin(-car.rotation.y)*1.4;
+    camera.position.set(bx,1.5,bz);
+    const fx=car.position.x+Math.cos(-car.rotation.y)*1.6;
+    const fz=car.position.z+Math.sin(-car.rotation.y)*1.6;
+    camera.lookAt(fx,0.35,fz);
+    return;
+  }
+  if(cam.mode==='top')camera.up.set(0,0,-1); else camera.up.set(0,1,0);
+  const sp=Math.sin(cam.phi);
+  camera.position.set(cam.tx+cam.dist*sp*Math.cos(cam.theta),cam.dist*Math.cos(cam.phi),cam.tz+cam.dist*sp*Math.sin(cam.theta));
+  camera.lookAt(cam.tx,0,cam.tz);
+}
+let drag=false,btn=0,lx=0,ly=0;
+renderer.domElement.addEventListener('mousedown',e=>{drag=true;btn=e.button;lx=e.clientX;ly=e.clientY;});
+window.addEventListener('mouseup',()=>drag=false);
+window.addEventListener('mousemove',e=>{
+  if(!drag||cam.mode==='follow')return;
+  const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
+  if(btn===2){cam.tx-=dx*0.012;cam.tz-=dy*0.012;}
+  else{cam.theta-=dx*0.006;cam.phi=Math.max(0.12,Math.min(1.5,cam.phi-dy*0.006));}
+});
+renderer.domElement.addEventListener('wheel',e=>{
+  if(cam.mode==='follow')return;
+  cam.dist=Math.max(3,Math.min(50,cam.dist*(1+e.deltaY*0.001)));e.preventDefault();
+},{passive:false});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ============ UI ============ */
+const $=id=>document.getElementById(id);
+function setDot(cls){$('status-dot').className='dot '+cls;}
+function setStatus(t){$('status-txt').textContent=t;}
+function setProgress(a,b){$('progress').textContent=a+' / '+b;}
+function addLog(msg,cls){
+  const box=$('log'),t=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  const d=document.createElement('div');
+  d.innerHTML='<span class="log-t">'+t+'</span><span class="log-'+(cls||'')+'">'+msg+'</span>';
+  box.appendChild(d);box.scrollTop=box.scrollHeight;
+}
+function renderTasks(){
+  const box=$('task-list');box.innerHTML='';
+  S.tasks.forEach((t,i)=>{
+    const done=S.doneSet.has(t.target);
+    const cur=S.playing&&i===S.frames[Math.min(S.head,S.frames.length-1)]?.task;
+    const d=document.createElement('div');
+    d.className='task'+(done?' done':'')+(cur?' cur':'');
+    d.innerHTML='<span class="idx">'+(i+1)+'</span><span>'+t.target+'</span><span class="tag">'+(t.action==='goto'?'返回':'巡检')+'</span>';
+    box.appendChild(d);
+  });
+}
+$('btn-start').onclick=startRun;
+$('btn-reset').onclick=resetCar;
+$('speed').oninput=e=>{S.speed=+e.target.value;$('speed-val').textContent=S.speed+'×';};
+function activate(id){['view-orbit','view-top','view-follow'].forEach(x=>$(x).classList.toggle('active',x===id));}
+$('view-orbit').onclick=()=>{cam.mode='orbit';activate('view-orbit');};
+$('view-top').onclick=()=>{cam.mode='top';cam.phi=0.06;activate('view-top');};
+$('view-follow').onclick=()=>{cam.mode='follow';activate('view-follow');};
+document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{$('instruction').value=el.dataset.cmd;});
+if(D.instruction)$('instruction').value=D.instruction;
+
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+/* ============ 主循环 ============ */
+resetCar();
+document.getElementById('loading').style.display='none';
+addLog('3D 场景就绪：'+COLS+'×'+ROWS+' 栅格 · '+ROOM_NAMES.length+' 个房间');
+function loop(){requestAnimationFrame(loop);tick();updateCamera();renderer.render(scene,camera);}
+loop();
+})();
+</script>
+</body>
+</html>

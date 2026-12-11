@@ -1,0 +1,24 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# ---- 运行产物 ----
+logs/*.csv
+logs/*.log
+!logs/.gitkeep
+gazebo/__pycache__/
+*.sdf.bak
+~$*
+
+# ---- 系统杂物 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 编辑器 ----
+.vscode/
+.idea/
