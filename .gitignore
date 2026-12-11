@@ -14,6 +14,9 @@ gazebo/__pycache__/
 *.sdf.bak
 ~$*
 
+# ---- 网页 Demo 运行产物（上传的户型图） ----
+webapp/uploads/
+
 # ---- 系统杂物 ----
 .DS_Store
 Thumbs.db

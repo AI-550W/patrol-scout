@@ -103,6 +103,34 @@ bash gazebo/run_nav.sh "先去卫生间，再去厨房，最后去阳台"
 | `gazebo/test_move.sh` | 只测「车到底动不动」，分步给结论 |
 | `gazebo/restart_clean.sh` | 清残留进程 → 重新生成 → 重启 Gazebo |
 
+### D. 一页式网页（演示推荐）
+
+一条命令把「上传户型图 → 校对地图 → 打开 Gazebo → 说话开车」串到一个页面里：
+
+```bash
+bash webapp/run_webapp.sh          # Ubuntu / WSL 里执行
+# Windows 浏览器打开 http://localhost:8000
+```
+
+页面上三步：
+
+1. **上传户型图** → 自动识别墙体与房间名，右边可直接改格子（涂墙 / 擦除 / 挪房间）
+2. **打开 Gazebo** → 后端重建场景并拉起 Gazebo 窗口（**窗口是独立的，不能嵌进网页**）
+3. **输入一句话 → 开始巡检** → 车开始跑；**改完指令再点一次即可，Gazebo 不关**
+
+背后的关键设计：**Gazebo 进程与 `ros_gz_bridge` 常驻，只有导航节点按任务起停**。所以换指令不会重启仿真（省 15 秒），也不会重复经历 DDS 重新发现（这正是以前「第二条任务必失败」的原因）。只有**地图变了**才会重建 SDF 并重启 Gazebo —— 墙体位置写死在 SDF 里，这一点绕不开。
+
+网页里的 3D 是「位姿镜像」（订阅 `/robot_pose` 后自己画），真实画面看 Gazebo 窗口。
+
+可选依赖（缺了不影响跑，只是不能自动识别）：
+
+```bash
+sudo apt install -y python3-opencv
+python3 -m pip install --break-system-packages rapidocr-onnxruntime
+```
+
+想只看界面、不装 ROS：`python3 webapp/mock_server.py`（纯模拟，不跑物理）。
+
 ---
 
 ## 目录结构
@@ -124,6 +152,12 @@ indoor_patrol_robot/
 │
 ├── gen_web3d.py                 # map.json → 浏览器 3D 场景数据
 ├── web3d/                       # 浏览器 3D 前端（Three.js）
+│
+├── webapp/                      # 一页式 Demo（上传 → 建图 → 开 Gazebo → 巡检）
+│   ├── run_webapp.sh            # 启动（source ROS + 依赖自检）
+│   ├── server.py                # 后端：管地图/Gazebo/bridge/导航 + 位姿流
+│   ├── mock_server.py           # 无 ROS 的界面预览（不跑物理）
+│   └── static/                  # 前端页面 + 3D 位姿镜像
 │
 ├── gazebo/
 │   ├── gen_gazebo_world.py      # map.json → house.sdf（墙/地板/房间牌/小车）

@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>户型图 → 3D 巡检</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:rgba(15,23,42,.88); --line:rgba(148,163,184,.22);
+    --txt:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#34d399;
+    --warn:#fbbf24; --bad:#f87171; --wall:#475569; --floor:#16233b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;overflow:hidden}
+  button{font-family:inherit;cursor:pointer}
+  .app{height:100%;display:flex;flex-direction:column}
+
+  header{flex:none;display:flex;align-items:center;gap:18px;padding:12px 20px;
+    border-bottom:1px solid var(--line);background:rgba(2,6,23,.55)}
+  header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.4px;white-space:nowrap}
+  header h1 span{color:var(--accent)}
+  .steps{display:flex;gap:6px;margin-left:8px}
+  .steps div{font-size:11px;color:var(--muted);padding:5px 10px;border-radius:20px;
+    border:1px solid transparent;white-space:nowrap}
+  .steps div.active{color:#082032;background:var(--accent);font-weight:600}
+  .steps div.done{color:var(--ok);border-color:rgba(52,211,153,.4)}
+  .conn{margin-left:auto;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px rgba(52,211,153,.8)}
+  .dot.err{background:var(--bad)}
+
+  main{flex:1;position:relative;overflow:hidden}
+  .view{position:absolute;inset:0;display:none;overflow:auto}
+  .view.active{display:block}
+
+  /* ---------- 上传 ---------- */
+  #view-upload{display:none;place-items:center}
+  #view-upload.active{display:grid}
+  .drop{width:min(680px,86vw);padding:54px 40px;border:2px dashed rgba(56,189,248,.42);
+    border-radius:20px;text-align:center;background:rgba(15,23,42,.6);transition:.18s}
+  .drop.hot{border-color:var(--accent);background:rgba(56,189,248,.09)}
+  .drop h2{font-size:17px;margin:0 0 10px;font-weight:600}
+  .drop p{font-size:12px;color:var(--muted);line-height:1.9;margin:0}
+  .drop .big{font-size:40px;color:var(--accent);margin-bottom:14px;line-height:1}
+  .drop input{display:none}
+  .tipbox{margin-top:18px;font-size:11px;color:#64748b;line-height:1.8;text-align:left;
+    background:rgba(2,6,23,.5);border-radius:10px;padding:12px 14px}
+
+  /* ---------- 编辑 ---------- */
+  .edit-grid{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;
+    gap:14px;padding:14px;height:100%;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:12px;display:flex;flex-direction:column;min-height:0}
+  .card h3{font-size:12px;margin:0 0 8px;font-weight:600;color:var(--txt)}
+  .card .hint{font-size:10px;color:var(--muted);line-height:1.7;margin-bottom:8px}
+  .orig{width:100%;border-radius:9px;border:1px solid var(--line);background:#0f172a;object-fit:contain}
+  .origbox{flex:1;display:grid;place-items:center;min-height:0;overflow:hidden}
+  .origbox img{max-width:100%;max-height:100%}
+
+  .canvasbox{flex:1;display:grid;place-items:center;min-height:0;overflow:hidden}
+  #edit-canvas{display:block;border-radius:10px;border:1px solid var(--line);cursor:crosshair;
+    background:#0f172a;touch-action:none}
+
+  .tools{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+  .tools button{flex:1;min-width:64px;font-size:11px;padding:7px 6px;border-radius:8px;
+    background:rgba(148,163,184,.1);color:var(--muted);border:1px solid var(--line)}
+  .tools button.active{background:var(--accent);color:#082032;border-color:var(--accent);font-weight:600}
+
+  .rooms{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;min-height:0}
+  .room{display:flex;align-items:center;gap:7px;font-size:11px;padding:6px 8px;
+    border-radius:8px;background:rgba(148,163,184,.07)}
+  .room .sw{width:9px;height:9px;border-radius:50%;flex:none}
+  .room .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .room .pos{color:var(--muted);font-size:10px}
+  .room button{background:none;border:none;color:var(--muted);font-size:11px;padding:0 2px}
+  .room button:hover{color:var(--accent)}
+  .room.sel{outline:1px solid var(--accent)}
+
+  .btns{display:flex;gap:8px;margin-top:10px}
+  .btns button{flex:1;padding:9px;border-radius:9px;font-size:12px;
+    background:rgba(56,189,248,.14);color:var(--accent);border:1px solid rgba(56,189,248,.4)}
+  .btns button.primary{background:var(--accent);color:#082032;font-weight:600;border-color:var(--accent)}
+  .btns button.ghost{background:rgba(148,163,184,.08);color:var(--muted);border-color:var(--line)}
+  .btns button:disabled{opacity:.45;cursor:not-allowed}
+
+  /* ---------- Gazebo 状态条 ---------- */
+  .gzrow{display:flex;align-items:center;gap:7px;font-size:11px;margin-top:10px;
+    background:rgba(2,6,23,.5);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+  .gzrow .gztxt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  button.mini{font-size:10px;padding:4px 9px;border-radius:7px;flex:none;
+    background:rgba(56,189,248,.16);color:var(--accent);border:1px solid rgba(56,189,248,.42)}
+  button.mini.ghost{background:rgba(148,163,184,.1);color:var(--muted);border-color:var(--line)}
+  button.mini:disabled{opacity:.45;cursor:not-allowed}
+
+  /* ---------- 仿真 ---------- */
+  #view-sim.active{display:block}
+  #stage3d{position:absolute;inset:0}
+  #stage3d canvas{display:block}
+  #panel3d{position:absolute;left:16px;top:16px;width:320px;max-height:calc(100% - 32px);
+    overflow-y:auto;background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:16px;padding:16px;z-index:5}
+  #panel3d::-webkit-scrollbar{width:6px}
+  #panel3d::-webkit-scrollbar-thumb{background:rgba(148,163,184,.3);border-radius:3px}
+  #panel3d h2{font-size:14px;margin:0 0 3px}
+  #panel3d .sub{font-size:10px;color:var(--muted);margin-bottom:12px}
+  label{display:block;font-size:10px;color:var(--muted);margin:10px 0 5px;letter-spacing:.4px}
+  textarea{width:100%;height:58px;resize:none;background:rgba(2,6,23,.6);color:var(--txt);
+    border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;
+    font-family:inherit;line-height:1.5;outline:none}
+  textarea:focus{border-color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .chip{font-size:10px;color:var(--muted);background:rgba(148,163,184,.1);
+    border:1px solid var(--line);border-radius:20px;padding:3px 9px;cursor:pointer}
+  .chip:hover{color:var(--accent);border-color:var(--accent)}
+
+  #hud3d{position:absolute;right:16px;top:16px;background:var(--panel);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:11px;
+    color:var(--muted);line-height:1.9;z-index:5}
+  #hud3d b{color:var(--txt);font-size:12px}
+  #hud3d .k{display:inline-block;width:46px}
+  #views{position:absolute;right:16px;bottom:16px;display:flex;gap:6px;z-index:5}
+  #views button{font-size:11px;padding:7px 12px;border-radius:20px;
+    background:rgba(15,23,42,.86);color:var(--muted);border:1px solid var(--line);backdrop-filter:blur(10px)}
+  #views button.active{background:var(--accent);color:#082032;border-color:var(--accent);font-weight:600}
+
+  .status{display:flex;align-items:center;gap:8px;font-size:11px;margin:12px 0 8px}
+  .status b{font-size:12px}
+  #tasks{display:flex;flex-direction:column;gap:5px}
+  .task{display:flex;align-items:center;gap:8px;font-size:11px;padding:6px 9px;
+    border-radius:8px;background:rgba(148,163,184,.07);border:1px solid transparent}
+  .task .idx{width:17px;height:17px;border-radius:50%;background:rgba(148,163,184,.2);
+    display:grid;place-items:center;font-size:9px;flex:none}
+  .task.cur{border-color:var(--accent);background:rgba(56,189,248,.12)}
+  .task.cur .idx{background:var(--accent);color:#082032}
+  .task.done .idx{background:var(--ok);color:#082032}
+  .task.done{color:var(--muted)}
+  #log{margin-top:10px;max-height:132px;overflow-y:auto;font-size:10px;line-height:1.7;
+    color:var(--muted);background:rgba(2,6,23,.45);border-radius:8px;padding:8px 10px}
+  #log::-webkit-scrollbar{width:4px}
+  #log::-webkit-scrollbar-thumb{background:rgba(148,163,184,.3);border-radius:2px}
+  .log-t{color:#64748b;margin-right:6px}
+  .log-start{color:var(--accent)} .log-arrive{color:var(--ok)} .log-fail{color:var(--bad)}
+  .log-ok{color:var(--ok)} .log-bad{color:var(--bad)}
+
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+    background:rgba(15,23,42,.95);border:1px solid var(--line);color:var(--txt);
+    font-size:12px;padding:9px 18px;border-radius:22px;opacity:0;transition:.25s;z-index:99}
+  #toast.show{opacity:1}
+  .spin{width:13px;height:13px;border:2px solid rgba(56,189,248,.3);border-top-color:var(--accent);
+    border-radius:50%;animation:sp .8s linear infinite;display:inline-block;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>户型图 → <span>3D 巡检</span></h1>
+    <div class="steps">
+      <div id="st1" class="active">① 上传户型图</div>
+      <div id="st2">② 校对地图</div>
+      <div id="st3">③ 一句话巡检</div>
+    </div>
+    <div class="conn"><span class="dot" id="conn-dot"></span><span id="conn-txt">检查服务…</span></div>
+  </header>
+
+  <main>
+    <section id="view-upload" class="view active">
+      <div class="drop" id="drop">
+        <div class="big">⌂</div>
+        <h2>把户型图拖到这里，或点击选择</h2>
+        <p>支持 PNG / JPG。程序会自动识别墙体与房间名，<br>识别结果可以在下一步手动微调。</p>
+        <input type="file" id="file" accept="image/png,image/jpeg">
+        <div class="tipbox">
+          建议：正向朝上的平面图，墙线清晰、房间名文字完整。
+          斜墙、弧线、家具密集处容易漏检，下一步可以逐个格子改。
+        </div>
+      </div>
+    </section>
+
+    <section id="view-edit" class="view">
+      <div class="edit-grid">
+        <div class="card">
+          <h3>原始户型图</h3>
+          <div class="hint">只看不点。用右边格子对照修正。</div>
+          <div class="origbox"><img id="orig-img" class="orig" alt="户型图"></div>
+        </div>
+
+        <div class="card">
+          <h3>栅格地图（可直接编辑）</h3>
+          <div class="tools">
+            <button data-tool="wall" class="active">涂墙</button>
+            <button data-tool="erase">擦除</button>
+            <button data-tool="start">放起点</button>
+            <button data-tool="room">放房间</button>
+            <button data-tool="undo">撤销</button>
+          </div>
+          <div class="hint" id="edit-hint">左键拖动 = 涂墙；切到「擦除」拖 = 变空地。改完点右下「保存地图」。</div>
+          <div class="canvasbox"><canvas id="edit-canvas"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>房间与目标点</h3>
+          <div class="hint">选中房间后点「放房间」，再到图上点一格即可改位置。</div>
+          <div class="rooms" id="room-list"></div>
+          <div class="btns">
+            <button id="btn-save" class="ghost">保存地图</button>
+            <button id="btn-world" class="primary">打开 Gazebo 看效果 →</button>
+          </div>
+          <div class="hint" id="map-meta" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-sim" class="view">
+      <div id="stage3d"></div>
+      <div id="panel3d">
+        <h2>一句话巡检</h2>
+        <div class="sub" id="sim-sub">我在这里下发指令；真实画面在 Gazebo 窗口</div>
+
+        <div class="gzrow">
+          <span class="dot" id="gz-dot"></span>
+          <span class="gztxt" id="gz-txt">Gazebo 未启动</span>
+          <button id="btn-gz" class="mini">启动</button>
+          <button id="btn-rebuild" class="mini ghost" title="地图改过之后才需要">重建场景</button>
+        </div>
+        <div class="hint" id="gz-hint">点「开始巡检」会自动打开 Gazebo，不用另开终端。</div>
+
+        <label>巡检指令</label>
+        <textarea id="instruction">先去客厅，再去厨房，最后回起点</textarea>
+        <div class="chips" id="chips"></div>
+        <div class="btns">
+          <button id="btn-start" class="primary">▶ 开始巡检</button>
+          <button id="btn-stop" class="ghost">■ 停止</button>
+        </div>
+        <div class="status"><span class="dot" id="sim-dot"></span><b id="sim-txt">待命</b>
+          <span style="margin-left:auto;color:var(--muted)" id="sim-progress">0 / 0</span></div>
+        <div id="tasks"></div>
+        <div id="log"></div>
+        <div class="hint" style="margin-top:8px;color:#64748b">
+          换一条指令直接再点「开始巡检」——Gazebo 不关，只换导航任务。
+        </div>
+      </div>
+      <div id="hud3d">
+        <div><span class="k">位置</span><b id="hud-pos">—</b></div>
+        <div><span class="k">朝向</span><b id="hud-yaw">—</b></div>
+        <div><span class="k">定位源</span><b id="hud-src">—</b></div>
+      </div>
+      <div id="views">
+        <button id="v-orbit" class="active">斜视</button>
+        <button id="v-top">俯视</button>
+        <button id="v-follow">跟车</button>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script src="/static/three.min.js"></script>
+<script src="/static/sim3d.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const PALETTE = ["#0e7490", "#4d7c0f", "#7c3aed", "#b45309", "#be123c", "#1d4ed8", "#047857", "#a21caf"];
+
+  const state = {
+    map: null,          // {cols,rows,cell_size,grid:[],markers:{}}
+    imgUrl: "",
+    tool: "wall",
+    selRoom: null,
+    history: [],
+    es: null,
+    job: null,
+    tasks: [],
+    done: new Set(),
+    curTask: -1,
+    simInited: false,
+  };
+
+  /* ---------------- 通用 ---------------- */
+  function toast(msg, ms) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove("show"), ms || 2600);
+  }
+  async function api(path, opts) {
+    const r = await fetch(path, opts);
+    const txt = await r.text();
+    let data;
+    try { data = JSON.parse(txt); } catch (e) { throw new Error("服务返回异常：" + txt.slice(0, 120)); }
+    if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+    return data;
+  }
+  function setStep(n) {
+    [1, 2, 3].forEach((i) => {
+      const el = $("st" + i);
+      el.className = i === n ? "active" : (i < n ? "done" : "");
+    });
+    $("view-upload").classList.toggle("active", n === 1);
+    $("view-edit").classList.toggle("active", n === 2);
+    $("view-sim").classList.toggle("active", n === 3);
+    $("st1").onclick = () => setStep(1);
+    $("st2").onclick = () => { if (state.map) setStep(2); };
+    $("st3").onclick = () => { if (state.map) enterSim(); };
+    if (n === 2) requestAnimationFrame(drawEditor);
+    if (n === 3) setTimeout(() => Sim3D.resize(), 60);
+  }
+
+  let STATUS = { gz: false, gz_ready: false, nav: "idle", ros: true, mock: false };
+  async function refreshStatus() {
+    try {
+      const s = await api("/api/status");
+      STATUS = s;
+      $("conn-dot").className = "dot on";
+      $("conn-txt").textContent = s.mock ? "演示模式（未接 Gazebo）"
+        : (s.gz_ready ? "Gazebo 运行中" : "服务在线");
+      updateGzUI(s);
+    } catch (e) {
+      STATUS = { gz: false, gz_ready: false, nav: "idle", mock: false };
+      $("conn-dot").className = "dot err";
+      $("conn-txt").textContent = "服务未启动";
+      updateGzUI(STATUS);
+    }
+  }
+
+  function updateGzUI(s) {
+    const up = !!s.gz, ready = !!s.gz_ready;
+    $("gz-dot").className = "dot " + (ready ? "on" : (up ? "" : "err"));
+    $("gz-txt").textContent = ready ? "Gazebo 运行中" : (up ? "Gazebo 启动中…" : "Gazebo 未启动");
+    $("btn-gz").textContent = up ? "停止" : "启动";
+    $("gz-hint").textContent = s.mock ? "演示模式：不会真的启动 Gazebo。"
+      : ready ? "画面在 Gazebo 窗口里（WSLg 弹出）；可右键小车 → Follow。"
+      : "点「开始巡检」会自动打开 Gazebo，不用另开终端。";
+    if (s.nav === "running") setSimState("巡检中", "on");
+  }
+
+  /* ---------------- 上传 ---------------- */
+  const drop = $("drop"), fileInput = $("file");
+  const DROP_HTML = drop.innerHTML;
+  drop.onclick = () => fileInput.click();
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => {
+    e.preventDefault(); drop.classList.add("hot");
+  }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => {
+    e.preventDefault(); drop.classList.remove("hot");
+  }));
+  drop.addEventListener("drop", (e) => {
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) upload(f);
+  });
+  fileInput.onchange = () => { if (fileInput.files[0]) upload(fileInput.files[0]); };
+
+  async function upload(file) {
+    if (!/image\/(png|jpe?g)/.test(file.type)) { toast("只支持 PNG / JPG"); return; }
+    drop.innerHTML = '<div class="big"><span class="spin"></span></div><h2>正在识别墙体与房间名…</h2><p>通常 2~5 秒（首次加载 OCR 模型会久一点）</p>';
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const r = await api("/api/upload", { method: "POST", body: fd });
+      state.map = r.map;
+      state.imgUrl = r.image_url;
+      state.history = [];
+      drop.innerHTML = DROP_HTML;
+      $("orig-img").src = r.image_url;
+      setStep(2);
+      refreshRooms();
+      drawEditor();
+      const n = Object.keys(state.map.markers || {}).length;
+      toast("识别完成，共 " + (n - 1) + " 个房间。有不准确的格子可直接改。", 4200);
+    } catch (e) {
+      drop.innerHTML = DROP_HTML;
+      toast("识别失败：" + e.message, 5200);
+    }
+  }
+
+  /* ---------------- 编辑器 ---------------- */
+  const cv = $("edit-canvas"), ctx = cv.getContext("2d");
+  let cellPx = 20, hoverCell = null, painting = false;
+
+  function fitCanvas() {
+    if (!state.map) return;
+    const box = cv.parentElement.getBoundingClientRect();
+    const maxW = Math.max(120, box.width - 8);
+    const maxH = Math.max(120, box.height - 8);
+    cellPx = Math.floor(Math.min(maxW / state.map.cols, maxH / state.map.rows));
+    cellPx = Math.max(8, Math.min(cellPx, 42));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = state.map.cols * cellPx * dpr;
+    cv.height = state.map.rows * cellPx * dpr;
+    cv.style.width = (state.map.cols * cellPx) + "px";
+    cv.style.height = (state.map.rows * cellPx) + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function markerAt(c, r) {
+    const ms = state.map.markers || {};
+    for (const n of Object.keys(ms)) {
+      if (ms[n][0] === c && ms[n][1] === r) return n;
+    }
+    return null;
+  }
+
+  function drawEditor() {
+    if (!state.map) return;
+    fitCanvas();
+    const { cols, rows, grid } = state.map;
+    const ms = state.map.markers || {};
+    const roomNames = Object.keys(ms).filter((n) => n !== "起点");
+    const roomColor = {};
+    roomNames.forEach((n, i) => { roomColor[n] = PALETTE[i % PALETTE.length]; });
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, cols * cellPx, rows * cellPx);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const ch = (grid[r] || "")[c] || ".";
+        const x = c * cellPx, y = r * cellPx;
+        if (ch === "#") ctx.fillStyle = "#3f4d63";
+        else {
+          const nm = markerAt(c, r);
+          ctx.fillStyle = nm && nm !== "起点" ? roomColor[nm] : "#16233b";
+        }
+        ctx.fillRect(x, y, cellPx, cellPx);
+        if (ch !== "#") {
+          ctx.strokeStyle = "rgba(148,163,184,.09)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, cellPx - 1, cellPx - 1);
+        }
+      }
+    }
+
+    // 房间名
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const n of Object.keys(ms)) {
+      const [c, r] = ms[n];
+      const x = (c + 0.5) * cellPx, y = (r + 0.5) * cellPx;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(4, cellPx * 0.32), 0, Math.PI * 2);
+      ctx.fillStyle = n === "起点" ? "#38bdf8" : (roomColor[n] || "#38bdf8");
+      ctx.globalAlpha = 0.35;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = Math.max(9, Math.min(11, cellPx * 0.62)) + "px Microsoft YaHei, sans-serif";
+      ctx.fillText(n, x, y + cellPx * 0.42);
+    }
+
+    if (hoverCell) {
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(hoverCell.c * cellPx + 1, hoverCell.r * cellPx + 1, cellPx - 2, cellPx - 2);
+    }
+    $("map-meta").textContent = cols + " × " + rows + " 格 · 每格 0.5 m · 房间 " + roomNames.length + " 个";
+  }
+
+  function cellFromEvent(e) {
+    const rect = cv.getBoundingClientRect();
+    const c = Math.floor((e.clientX - rect.left) / cellPx);
+    const r = Math.floor((e.clientY - rect.top) / cellPx);
+    if (!state.map || c < 0 || r < 0 || c >= state.map.cols || r >= state.map.rows) return null;
+    return { c, r };
+  }
+
+  function setCell(c, r, ch) {
+    const g = state.map.grid;
+    if (!g[r]) return;
+    if (g[r][c] === ch) return;
+    g[r] = g[r].slice(0, c) + ch + g[r].slice(c + 1);
+  }
+
+  function pushHistory() {
+    state.history.push(JSON.parse(JSON.stringify(state.map.grid)));
+    if (state.history.length > 60) state.history.shift();
+  }
+
+  cv.addEventListener("mousedown", (e) => {
+    const p = cellFromEvent(e); if (!p) return;
+    e.preventDefault();
+    const t = state.tool;
+    if (t === "start") {
+      state.map.markers["起点"] = [p.c, p.r];
+      setCell(p.c, p.r, ".");
+      refreshRooms(); drawEditor(); return;
+    }
+    if (t === "room") {
+      if (!state.selRoom) { toast("先在右侧选中一个房间"); return; }
+      state.map.markers[state.selRoom] = [p.c, p.r];
+      setCell(p.c, p.r, ".");
+      refreshRooms(); drawEditor(); return;
+    }
+    if (t === "undo") return;
+    pushHistory();
+    painting = true;
+    setCell(p.c, p.r, t === "wall" ? "#" : ".");
+    drawEditor();
+  });
+  cv.addEventListener("mousemove", (e) => {
+    const p = cellFromEvent(e);
+    if (!p) return;
+    hoverCell = p;
+    if (painting) { setCell(p.c, p.r, state.tool === "wall" ? "#" : "."); }
+    drawEditor();
+  });
+  window.addEventListener("mouseup", () => { painting = false; });
+  cv.addEventListener("mouseleave", () => { hoverCell = null; drawEditor(); });
+
+  document.querySelectorAll(".tools button").forEach((b) => {
+    b.onclick = () => {
+      const t = b.dataset.tool;
+      if (t === "undo") {
+        const prev = state.history.pop();
+        if (prev) { state.map.grid = prev; drawEditor(); }
+        return;
+      }
+      state.tool = t;
+      document.querySelectorAll(".tools button").forEach((x) => {
+        if (x.dataset.tool !== "undo") x.classList.toggle("active", x.dataset.tool === t);
+      });
+      $("edit-hint").textContent = t === "wall" ? "左键拖动 = 涂墙。改完点右下「保存地图」。"
+        : t === "erase" ? "左键拖动 = 变空地（可以开口补门洞）。"
+        : t === "start" ? "点一格，把起点（入户位置）放到那里。"
+        : "先在右侧点选房间，再在图上点一格放置。";
+      if (t === "room" && !state.selRoom) toast("先在右侧选中一个房间");
+    };
+  });
+
+  function refreshRooms() {
+    const box = $("room-list");
+    box.innerHTML = "";
+    const ms = state.map ? state.map.markers || {} : {};
+    const names = Object.keys(ms);
+    const roomNames = names.filter((n) => n !== "起点");
+    roomNames.forEach((n, i) => {
+      const d = document.createElement("div");
+      d.className = "room" + (state.selRoom === n ? " sel" : "");
+      d.innerHTML = '<span class="sw" style="background:' + PALETTE[i % PALETTE.length] + '"></span>' +
+        '<span class="nm"></span><span class="pos">' + ms[n][0] + "," + ms[n][1] + '</span>';
+      d.querySelector(".nm").textContent = n;
+      d.onclick = () => {
+        state.selRoom = n;
+        state.tool = "room";
+        document.querySelectorAll(".tools button").forEach((x) => x.classList.toggle("active", x.dataset.tool === "room"));
+        refreshRooms();
+        toast('已选中「' + n + '」，在图上点一格改位置');
+      };
+      box.appendChild(d);
+    });
+    if (!roomNames.length) {
+      box.innerHTML = '<div class="hint">没有识别到房间名。可以在这一步点「放房间」，或换一张图重试。</div>';
+    }
+  }
+
+  $("btn-save").onclick = async () => {
+    if (!state.map) return;
+    try {
+      await api("/api/map", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cols: state.map.cols, rows: state.map.rows, cell_size: state.map.cell_size,
+          grid: state.map.grid, markers: state.map.markers,
+        }),
+      });
+      toast("地图已保存");
+    } catch (e) { toast("保存失败：" + e.message); }
+  };
+
+  $("btn-world").onclick = async () => {
+    if (!state.map) return;
+    const btn = $("btn-world");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> 正在打开 Gazebo…';
+    try {
+      await api("/api/map", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cols: state.map.cols, rows: state.map.rows, cell_size: state.map.cell_size,
+          grid: state.map.grid, markers: state.map.markers,
+        }),
+      });
+      const r = await api("/api/world", { method: "POST" });
+      toast(r.message || "场景已重建，Gazebo 正在运行", 4200);
+      enterSim();
+      refreshStatus();
+    } catch (e) {
+      toast("打开失败：" + e.message, 6000);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "打开 Gazebo 看效果 →";
+    }
+  };
+
+  /* ---------------- 仿真 ---------------- */
+  function enterSim() {
+    if (!state.map) { toast("先上传户型图"); return; }
+    setStep(3);
+    if (!state.simInited) {
+      Sim3D.init($("stage3d"));
+      state.simInited = true;
+    }
+    Sim3D.build(state.map);
+    renderChips();
+    refreshStatus();
+  }
+
+  function renderChips() {
+    const box = $("chips");
+    box.innerHTML = "";
+    const ms = state.map ? state.map.markers || {} : {};
+    const rooms = Object.keys(ms).filter((n) => n !== "起点").slice(0, 5);
+    rooms.forEach((n) => {
+      const d = document.createElement("div");
+      d.className = "chip";
+      d.textContent = "去" + n;
+      d.onclick = () => { $("instruction").value = "先去" + n + "，最后回起点"; };
+      box.appendChild(d);
+    });
+    if (rooms.length >= 2) {
+      const d = document.createElement("div");
+      d.className = "chip";
+      d.textContent = "串两间";
+      d.onclick = () => { $("instruction").value = "先去" + rooms[0] + "，再去" + rooms[1] + "，最后回起点"; };
+      box.appendChild(d);
+    }
+  }
+
+  function addLog(msg, cls) {
+    const box = $("log");
+    const t = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+    const d = document.createElement("div");
+    d.innerHTML = '<span class="log-t">' + t + '</span><span class="log-' + (cls || "") + '"></span>';
+    d.lastChild.textContent = msg;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderTasks() {
+    const box = $("tasks");
+    box.innerHTML = "";
+    state.tasks.forEach((t, i) => {
+      const d = document.createElement("div");
+      const done = state.done.has(t);
+      d.className = "task" + (done ? " done" : (i === state.curTask ? " cur" : ""));
+      d.innerHTML = '<span class="idx">' + (i + 1) + '</span><span></span>';
+      d.lastChild.textContent = t;
+      box.appendChild(d);
+    });
+    $("sim-progress").textContent = state.done.size + " / " + state.tasks.length;
+  }
+
+  function setSimState(text, cls) {
+    $("sim-txt").textContent = text;
+    $("sim-dot").className = "dot " + (cls || "");
+  }
+
+  /* ---------- 开始 / 停止 ---------- */
+  $("btn-start").onclick = async () => {
+    const instruction = $("instruction").value.trim();
+    if (!instruction) { toast("先写一句指令"); return; }
+    if (!state.map) { toast("先上传户型图"); return; }
+    const btn = $("btn-start");
+    btn.disabled = true;
+    state.done.clear(); state.curTask = -1;
+    renderTasks();
+    const cold = !STATUS.gz_ready;
+    setSimState(cold ? "正在打开 Gazebo…" : "启动中…", "on");
+    if (cold) $("sim-sub").textContent = "首次启动约 10~20 秒，Gazebo 窗口会自己弹出来";
+    addLog("提交指令：" + instruction, "start");
+    try {
+      const r = await api("/api/patrol", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ instruction: instruction }),
+      });
+      state.job = r.job;
+      state.tasks = r.tasks || [];
+      renderTasks();
+      Sim3D.clearTrace();
+      openPose();
+      setSimState("巡检中", "on");
+      $("sim-sub").textContent = r.gazebo_restarted
+        ? "已为这张地图重建场景，Gazebo 正在运行"
+        : "复用已在运行的 Gazebo，只换了导航任务";
+      addLog("目标序列：" + state.tasks.join(" → "), "start");
+    } catch (e) {
+      setSimState("启动失败", "err");
+      addLog("启动失败：" + e.message, "bad");
+      toast("启动失败：" + e.message, 6000);
+    } finally {
+      btn.disabled = false;
+      refreshStatus();
+    }
+  };
+
+  $("btn-stop").onclick = async () => {
+    try { await api("/api/stop", { method: "POST" }); } catch (e) { /* 忽略 */ }
+    closePose();
+    setSimState("已停止", "");
+    addLog("已停止（Gazebo 仍在运行）", "bad");
+  };
+
+  /* ---------- Gazebo 手动控制 ---------- */
+  $("btn-gz").onclick = async () => {
+    const btn = $("btn-gz");
+    const up = !!STATUS.gz;
+    btn.disabled = true;
+    btn.textContent = up ? "关闭中…" : "启动中…";
+    try {
+      await api("/api/gazebo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: up ? "stop" : "start" }),
+      });
+      toast(up ? "Gazebo 已关闭" : "Gazebo 已启动，窗口应该弹出来了", 3600);
+    } catch (e) {
+      toast("操作失败：" + e.message, 6000);
+    } finally {
+      btn.disabled = false;
+      await refreshStatus();
+    }
+  };
+
+  $("btn-rebuild").onclick = async () => {
+    const btn = $("btn-rebuild");
+    btn.disabled = true;
+    btn.textContent = "重建中…";
+    try {
+      const r = await api("/api/world", { method: "POST" });
+      toast(r.message || "场景已重建", 4200);
+    } catch (e) {
+      toast("重建失败：" + e.message, 6000);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "重建场景";
+      await refreshStatus();
+    }
+  };
+
+  /* ---------- 位姿流 ---------- */
+  let lastPose = null;
+  const stripNav = (t) => String(t || "").replace(/^\[nav\]\s*/, "");
+
+  function handleNavLine(text, cls) {
+    if (!text) return;
+    addLog(text, cls || "");
+    const mTask = /巡检任务[:：]\s*(.+)$/.exec(text);
+    if (mTask) {
+      const names = mTask[1].split(/->|→/).map((s) => s.trim()).filter(Boolean);
+      if (names.length) {
+        state.tasks = names; state.done.clear(); state.curTask = 0;
+        renderTasks();
+      }
+    }
+    const mStep = /\[(\d+)\/(\d+)\]\s*(前往|已到达|未到达)\s*(\S+)/.exec(text);
+    if (mStep) {
+      const i = +mStep[1] - 1;
+      if (mStep[3] === "前往") state.curTask = i;
+      if (mStep[3] === "已到达") { state.curTask = i + 1; state.done.add(state.tasks[i] || mStep[4]); }
+      if (mStep[3] === "未到达") { state.curTask = i + 1; addLog("未到达：" + mStep[4], "bad"); }
+      renderTasks();
+    }
+    if (/巡检完成[:：]/.test(text)) setSimState("已完成", "");
+    else if (/巡检结束[:：]/.test(text)) setSimState("部分完成", "err");
+  }
+
+  async function openPose() {
+    closePose();
+    try {
+      const h = await api("/api/log");
+      (h.log || []).slice(-25).forEach((e) => addLog(stripNav(e.text), e.cls || ""));
+    } catch (e) { /* 忽略 */ }
+    const es = new EventSource("/api/pose_stream");
+    state.es = es;
+    es.onmessage = (ev) => {
+      let p;
+      try { p = JSON.parse(ev.data); } catch (e) { return; }
+      if (p.type === "log") { handleNavLine(stripNav(p.text), p.cls); return; }
+      if (p.type !== "pose") return;
+      lastPose = p;
+      Sim3D.setPose(p.x, p.y, p.yaw);
+      $("hud-pos").textContent = p.x.toFixed(2) + " , " + p.y.toFixed(2);
+      $("hud-yaw").textContent = Math.round(p.yaw * 180 / Math.PI) + "°";
+      $("hud-src").textContent = p.src === "pose" ? "真值" : "—";
+    };
+    es.onerror = () => {
+      $("conn-dot").className = "dot err";
+      $("conn-txt").textContent = "位姿流断开，正在重连…";
+    };
+    es.onopen = () => { $("conn-dot").className = "dot on"; refreshStatus(); };
+  }
+  function closePose() {
+    if (state.es) { state.es.close(); state.es = null; }
+  }
+
+  ["v-orbit", "v-top", "v-follow"].forEach((id) => {
+    $(id).onclick = () => {
+      Sim3D.setView(id.slice(2));
+      ["v-orbit", "v-top", "v-follow"].forEach((x) => $(x).classList.toggle("active", x === id));
+    };
+  });
+
+  window.addEventListener("resize", () => { if ($("view-edit").classList.contains("active")) drawEditor(); });
+
+  refreshStatus();
+  setInterval(refreshStatus, 4000);
+
+  /* 调试入口：?step=2 / ?step=3 直接看编辑页或仿真页（不影响正常流程） */
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("step")) {
+    api("/api/map").then((m) => {
+      state.map = m;
+      $("orig-img").src = "/api/image";
+      refreshRooms();
+      const n = +qs.get("step");
+      if (n === 3) enterSim(); else setStep(n);
+    }).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
