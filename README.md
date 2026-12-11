@@ -18,13 +18,16 @@
 | 目标点列表 | A\* 全局规划 + Pure Pursuit 跟踪（20 Hz 闭环） | `/cmd_vel` 速度指令 |
 | 速度指令 | Gazebo 差速轮模型执行，物理引擎算真实位姿 | 小车在 3D 房子里跑起来 |
 
-三种跑法，从「零依赖」到「真机就绪」：
+四种跑法，按「想干什么」挑一个就行：
 
-| 模式 | 命令 | 需要什么 | 用途 |
+| 模式 | 命令 | 需要什么 | 适合 |
 |---|---|---|---|
+| **一页式网页（推荐）** | `bash webapp/run_webapp.sh` → 浏览器开 `localhost:8000` | WSL2 + ROS 2 Jazzy + Gazebo | 上传户型图 → 网页下发指令 → 看小车跑，一条链路走完 |
+| Gazebo + ROS 2 命令行 | `bash gazebo/run_gazebo.sh`，另开终端 `bash gazebo/run_nav.sh "指令"` | 同上 | 想看清每个环节、改代码调试 |
+| 浏览器 3D（无需 ROS） | `run_3d.bat` | 只要浏览器 | 快速看效果、给同事演示 |
 | 2D 卡通仿真 | `run_patrol.bat` | 只要 Python | 5 秒看懂导航闭环 |
-| 浏览器 3D | `run_3d.bat` | 只要浏览器 | 录屏、给同事演示 |
-| **Gazebo + ROS 2** | `bash gazebo/run_gazebo.sh` + `bash gazebo/run_nav.sh` | WSL2 / Ubuntu + ROS 2 Jazzy | 真 3D 物理、接真机 |
+
+> 只要 Gazebo 的窗口画面，不需要网页：用第二行的命令行方式，最轻。
 
 ---
 
@@ -162,9 +165,12 @@ indoor_patrol_robot/
 ├── webapp/                      # 一页式 Demo（上传 → 建图 → 开 Gazebo → 巡检）
 │   ├── run_webapp.sh            # 启动（source ROS + 依赖自检）
 │   ├── setup_deps.sh            # 一次装齐识别依赖（opencv / rapidocr，幂等）
-│   ├── server.py                # 后端：管地图/Gazebo/bridge/导航 + 位姿流
-│   ├── mock_server.py           # 无 ROS 的界面预览（不跑物理）
-│   └── static/                  # 前端页面 + 3D 位姿镜像
+│   ├── server.py                # 后端：管地图/Gazebo/bridge/导航 + 位姿流（SSE）
+│   ├── mock_server.py           # 无 ROS 的界面预览（不跑物理，只走 HTTP）
+│   └── static/
+│       ├── index.html           # 三步一页：上传 / 校对 / 巡检
+│       ├── sim3d.js             # three.js 场景 + 位姿镜像
+│       └── three.min.js         # three.js 本地副本（与 web3d/ 同名文件相同）
 │
 ├── gazebo/
 │   ├── gen_gazebo_world.py      # map.json → house.sdf（墙/地板/房间牌/小车）
@@ -177,8 +183,7 @@ indoor_patrol_robot/
 │   ├── run_nav.sh               # 一句话指令 → 开跑
 │   ├── diag.sh                  # 链路诊断
 │   ├── test_move.sh             # 运动自检
-│   ├── restart_clean.sh         # 一键清场重启
-│   └── deprecated/              # 历史脚本（视图控制等），已不再使用
+│   └── restart_clean.sh         # 一键清场重启
 │
 └── docs/                        # 架构说明、环境搭建、录制说明
 ```
