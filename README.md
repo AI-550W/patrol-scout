@@ -114,7 +114,7 @@ bash webapp/run_webapp.sh          # Ubuntu / WSL 里执行
 
 页面上三步：
 
-1. **上传户型图** → 自动识别墙体与房间名，右边可直接改格子（涂墙 / 擦除 / 挪房间）
+1. **上传户型图** → 自动识别墙体与房间名，右边可直接改格子（涂墙 / 擦除 / 挪房间 / 增删房间）
 2. **打开 Gazebo** → 后端重建场景并拉起 Gazebo 窗口（**窗口是独立的，不能嵌进网页**）
 3. **输入一句话 → 开始巡检** → 车开始跑；**改完指令再点一次即可，Gazebo 不关**
 
@@ -122,12 +122,18 @@ bash webapp/run_webapp.sh          # Ubuntu / WSL 里执行
 
 网页里的 3D 是「位姿镜像」（订阅 `/robot_pose` 后自己画），真实画面看 Gazebo 窗口。
 
-可选依赖（缺了不影响跑，只是不能自动识别）：
+### 识别依赖（装不装都能跑）
 
 ```bash
-sudo apt install -y python3-opencv
-python3 -m pip install --break-system-packages rapidocr-onnxruntime
+bash webapp/setup_deps.sh          # 一次装齐，幂等
 ```
+
+| 依赖 | 缺了会怎样 |
+|---|---|
+| `python3-opencv` | 墙体识别不可用（只能手画），要先装 |
+| `rapidocr-onnxruntime` | **不影响跑**：房间名不自动识别，网页第二步输入名字点「新增」再点一格即可 |
+
+`setup_deps.sh` 会依次尝试默认源 / 清华镜像、带不带 `--break-system-packages`，都失败也只给提示、不中断。
 
 想只看界面、不装 ROS：`python3 webapp/mock_server.py`（纯模拟，不跑物理）。
 
@@ -155,6 +161,7 @@ indoor_patrol_robot/
 │
 ├── webapp/                      # 一页式 Demo（上传 → 建图 → 开 Gazebo → 巡检）
 │   ├── run_webapp.sh            # 启动（source ROS + 依赖自检）
+│   ├── setup_deps.sh            # 一次装齐识别依赖（opencv / rapidocr，幂等）
 │   ├── server.py                # 后端：管地图/Gazebo/bridge/导航 + 位姿流
 │   ├── mock_server.py           # 无 ROS 的界面预览（不跑物理）
 │   └── static/                  # 前端页面 + 3D 位姿镜像
@@ -220,6 +227,9 @@ Nav2 是完整导航栈，但配置成本高。这个 Demo 用 200 行 A\* + Pur
 
 **Q：WSL 里 Gazebo 黑屏 / 卡顿？**
 `run_gazebo.sh` 已设 `LIBGL_ALWAYS_SOFTWARE=1` 走软件渲染。核显机器 RTF 会低于 1，属于正常，导航按仿真时间走，不影响正确性。
+
+**Q：上传后提示「房间名没认出来 / 缺 rapidocr」？**
+不影响往下走：房间名本来就是可选的。在第二步右侧输入房间名 → 点「新增」→ 图上点一格即可，指令里就能用这些名字。想让它自动认：`bash webapp/setup_deps.sh`，装完重新上传一次（首次要下 ~100MB 模型）。
 
 **Q：一定要装 ROS 2 才能跑吗？**
 不。只想看效果，模式 A / B 只要 Python + 浏览器。ROS 2 是为了「换真机不改代码」这件事。

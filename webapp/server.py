@@ -722,17 +722,28 @@ class Handler(BaseHTTPRequestHandler):
             log(f"[识别] {line}")
 
         if rc != 0:
-            hint = ""
-            if "ModuleNotFoundError" in out or "No module named" in out:
-                miss = re.search(r"No module named '([^']+)'", out)
-                hint = ("缺少 Python 包" + (f" {miss.group(1)}" if miss else "") +
-                        "。在 Ubuntu 里执行：\n"
-                        "  sudo apt install -y python3-opencv\n"
-                        "  python3 -m pip install --break-system-packages rapidocr-onnxruntime")
+            # 只有「连墙都识别不了」才会走到这里（缺 OCR 已在 auto_map 内部降级）
+            miss = re.search(r"No module named '([^']+)'", out)
+            mod = miss.group(1) if miss else ""
+            if mod:
+                hint = (f"缺少 Python 包 {mod}。在 Ubuntu(WSL) 里执行一次即可：\n"
+                        "  bash webapp/setup_deps.sh")
+                if mod.startswith("cv2"):
+                    hint += "\n（识别墙体必需：sudo apt install -y python3-opencv）"
                 STATE["ocr"] = False
-            self._json({"error": "识别失败。" + (hint or out[-400:])}, 500)
+            else:
+                tail = [ln for ln in out.strip().splitlines() if ln.strip()]
+                hint = tail[-1][:400] if tail else f"auto_map.py 退出码 {rc}"
+            self._json({"error": hint}, 500)
             return
-        STATE["ocr"] = True
+
+        # auto_map 把 OCR 状态写在 map.json 里；normalize_map 只保留固定字段，
+        # 所以要在 load_map() 之前从原始文件读出来
+        try:
+            ocr_state = json.loads(
+                MAP_PATH.read_text(encoding="utf-8")).get("ocr", "ok")
+        except Exception:                   # noqa: BLE001
+            ocr_state = "ok"
 
         m = load_map()
         if not m:
@@ -742,10 +753,22 @@ class Handler(BaseHTTPRequestHandler):
         m = save_map(m)
         with LOCK:
             STATE["image"] = rel
+
+        STATE["ocr"] = ocr_state == "ok"
+        warn = ""
+        if ocr_state != "ok":
+            why = "没装 rapidocr" if ocr_state == "missing" else "OCR 没认出房间名"
+            warn = (f"墙体已识别，房间名没认出来（{why}）。"
+                    "右侧输入房间名 → 新增 → 点一格放置即可；"
+                    "想自动识别：bash webapp/setup_deps.sh 后重新上传。")
+
         rooms = [n for n in m["markers"] if n != "起点"]
-        log(f"[识别] 完成：{m['cols']}×{m['rows']} 格，房间 {len(rooms)} 个："
-            f"{'、'.join(rooms) or '（无）'}", "ok")
-        self._json({"ok": True, "map": m,
+        if rooms:
+            log(f"[识别] 完成：{m['cols']}×{m['rows']} 格，房间 {len(rooms)} 个："
+                f"{'、'.join(rooms)}", "ok")
+        else:
+            log(f"[识别] 完成：{m['cols']}×{m['rows']} 格，未识别到房间名（需手动添加）", "warn")
+        self._json({"ok": True, "map": m, "warn": warn,
                     "image_url": f"/api/image?v={int(time.time())}",
                     "rooms": rooms})
 

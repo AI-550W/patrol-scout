@@ -68,6 +68,14 @@
   .tools button.active{background:var(--accent);color:#082032;border-color:var(--accent);font-weight:600}
 
   .rooms{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;min-height:0}
+  .addrow{display:flex;gap:6px;margin:2px 0 8px}
+  .addrow input{flex:1;min-width:0;padding:7px 9px;border-radius:8px;font-size:11px;
+    background:rgba(2,6,23,.6);border:1px solid var(--line);color:var(--txt);font-family:inherit}
+  .addrow input:focus{outline:none;border-color:var(--accent)}
+  .addrow input::placeholder{color:#64748b}
+  .addrow button{padding:7px 12px;border-radius:8px;font-size:11px;font-weight:600;
+    background:var(--accent);color:#082032;border:1px solid var(--accent);white-space:nowrap}
+  .warnline{font-size:10px;line-height:1.7;color:var(--warn);margin-bottom:6px;display:none}
   .room{display:flex;align-items:center;gap:7px;font-size:11px;padding:6px 8px;
     border-radius:8px;background:rgba(148,163,184,.07)}
   .room .sw{width:9px;height:9px;border-radius:50%;flex:none}
@@ -201,7 +209,12 @@
 
         <div class="card">
           <h3>房间与目标点</h3>
-          <div class="hint">选中房间后点「放房间」，再到图上点一格即可改位置。</div>
+          <div class="hint">先在图上点一格 → 输入房间名 → 「新增」；直接点「新增」则放地图中间。选中房间后点格子可挪位置，× 删除。</div>
+          <div class="warnline" id="room-warn"></div>
+          <div class="addrow">
+            <input id="new-room" placeholder="房间名，如 客厅" maxlength="8">
+            <button id="btn-add-room">新增</button>
+          </div>
           <div class="rooms" id="room-list"></div>
           <div class="btns">
             <button id="btn-save" class="ghost">保存地图</button>
@@ -368,17 +381,25 @@
       setStep(2);
       refreshRooms();
       drawEditor();
-      const n = Object.keys(state.map.markers || {}).length;
-      toast("识别完成，共 " + (n - 1) + " 个房间。有不准确的格子可直接改。", 4200);
+      if (r.warn) {
+        const w = $("room-warn");
+        w.textContent = r.warn;
+        w.style.display = "block";
+        toast(r.warn, 9000);
+      } else {
+        $("room-warn").style.display = "none";
+        const n = Object.keys(state.map.markers || {}).length;
+        toast("识别完成，共 " + (n - 1) + " 个房间。有不准确的格子可直接改。", 4200);
+      }
     } catch (e) {
       drop.innerHTML = DROP_HTML;
-      toast("识别失败：" + e.message, 5200);
+      toast("识别失败：" + e.message, 6000);
     }
   }
 
   /* ---------------- 编辑器 ---------------- */
   const cv = $("edit-canvas"), ctx = cv.getContext("2d");
-  let cellPx = 20, hoverCell = null, painting = false;
+  let cellPx = 20, hoverCell = null, painting = false, lastCell = null;
 
   function fitCanvas() {
     if (!state.map) return;
@@ -481,6 +502,7 @@
   cv.addEventListener("mousedown", (e) => {
     const p = cellFromEvent(e); if (!p) return;
     e.preventDefault();
+    lastCell = p;
     const t = state.tool;
     if (t === "start") {
       state.map.markers["起点"] = [p.c, p.r];
@@ -529,6 +551,61 @@
     };
   });
 
+  function cellTaken(c, r) {
+    const ms = state.map.markers || {};
+    return Object.keys(ms).some((n) => ms[n][0] === c && ms[n][1] === r);
+  }
+
+  // 找一个离地图中心最近的空地格（给「新增房间」当默认落点）
+  function firstFreeCell() {
+    const { cols, rows, grid } = state.map;
+    const cc = Math.floor(cols / 2), cr = Math.floor(rows / 2);
+    let best = null, bestD = Infinity;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if ((grid[r] || "")[c] === "#") continue;
+        if (cellTaken(c, r)) continue;
+        const d = (c - cc) * (c - cc) + (r - cr) * (r - cr);
+        if (d < bestD) { bestD = d; best = { c: c, r: r }; }
+      }
+    }
+    return best || { c: cc, r: cr };
+  }
+
+  function addRoom(name, cell) {
+    const ms = state.map.markers;
+    if (!name) { toast("先输入房间名，如 客厅"); $("new-room").focus(); return; }
+    if (name === "起点") { toast("「起点」用左边工具条的「放起点」"); return; }
+    if (ms[name]) { toast('已经有「' + name + '」了'); return; }
+    const p = cell || firstFreeCell();
+    ms[name] = [p.c, p.r];
+    setCell(p.c, p.r, ".");
+    state.selRoom = name;
+    state.tool = "room";
+    document.querySelectorAll(".tools button").forEach((x) => {
+      if (x.dataset.tool !== "undo") x.classList.toggle("active", x.dataset.tool === "room");
+    });
+    $("new-room").value = "";
+    $("room-warn").style.display = "none";
+    refreshRooms(); drawEditor();
+    toast('已添加「' + name + '」在 ' + p.c + ',' + p.r + '；选中它再点图上格子可改位置');
+  }
+
+  $("btn-add-room").onclick = () => {
+    if (!state.map) { toast("先上传户型图"); return; }
+    const name = ($("new-room").value || "").trim().replace(/\s+/g, "");
+    // 先在图上点一格再新增 → 用那格；否则放地图中间最近的空地
+    let cell = null;
+    if (lastCell && (state.map.grid[lastCell.r] || "")[lastCell.c] !== "#" &&
+        !cellTaken(lastCell.c, lastCell.r)) {
+      cell = lastCell;
+    }
+    addRoom(name, cell);
+  };
+  $("new-room").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); $("btn-add-room").click(); }
+  });
+
   function refreshRooms() {
     const box = $("room-list");
     box.innerHTML = "";
@@ -548,10 +625,23 @@
         refreshRooms();
         toast('已选中「' + n + '」，在图上点一格改位置');
       };
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "×";
+      del.title = "删除这个房间";
+      del.onclick = (ev) => {
+        ev.stopPropagation();
+        delete ms[n];
+        if (state.selRoom === n) state.selRoom = null;
+        refreshRooms(); drawEditor();
+        toast('已删除「' + n + '」');
+      };
+      d.appendChild(del);
       box.appendChild(d);
     });
     if (!roomNames.length) {
-      box.innerHTML = '<div class="hint">没有识别到房间名。可以在这一步点「放房间」，或换一张图重试。</div>';
+      box.innerHTML = '<div class="hint">还没有房间。在上面输入房间名（如 客厅）点「新增」，' +
+        '再在图上点一格放置；巡检指令里用的就是这些名字。</div>';
     }
   }
 
@@ -614,6 +704,14 @@
     box.innerHTML = "";
     const ms = state.map ? state.map.markers || {} : {};
     const rooms = Object.keys(ms).filter((n) => n !== "起点").slice(0, 5);
+    if (!rooms.length) {
+      const d = document.createElement("div");
+      d.className = "chip";
+      d.textContent = "还没有房间，去上一步添加 →";
+      d.onclick = () => setStep(2);
+      box.appendChild(d);
+      return;
+    }
     rooms.forEach((n) => {
       const d = document.createElement("div");
       d.className = "chip";
@@ -664,6 +762,8 @@
     const instruction = $("instruction").value.trim();
     if (!instruction) { toast("先写一句指令"); return; }
     if (!state.map) { toast("先上传户型图"); return; }
+    const roomCount = Object.keys(state.map.markers || {}).length - 1;
+    if (roomCount <= 0) { toast("地图上还没有房间：回上一步输入房间名点「新增」"); setStep(2); return; }
     const btn = $("btn-start");
     btn.disabled = true;
     state.done.clear(); state.curTask = -1;

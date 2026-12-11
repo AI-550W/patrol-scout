@@ -36,9 +36,9 @@ fi
 
 # --- 自检：缺什么提示什么，但不阻止启动 ---
 python3 -c "import cv2" 2>/dev/null \
-  || echo "[提示] 缺少 opencv → 识别墙体不可用（手画也能用）：sudo apt install -y python3-opencv"
+  || echo "[提示] 缺少 opencv → 识别墙体不可用：bash webapp/setup_deps.sh（或 sudo apt install -y python3-opencv）"
 python3 -c "import rapidocr_onnxruntime" 2>/dev/null \
-  || echo "[提示] 缺少 rapidocr → 房间名识别不可用：python3 -m pip install --break-system-packages rapidocr-onnxruntime"
+  || echo "[提示] 缺少 rapidocr → 房间名不会自动识别（可在网页手动添加）：bash webapp/setup_deps.sh"
 python3 -c "import rclpy" 2>/dev/null \
   || echo "[提示] 缺少 rclpy → 网页上没有位姿镜像（Gazebo 窗口仍可用）"
 command -v gz >/dev/null 2>&1 \

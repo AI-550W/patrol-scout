@@ -9,6 +9,9 @@
 - 门洞、弧线、斜墙可能识别不全；家具密集处可能有零星误检。
 - 生成后建议用 build_map.bat 打开核对，必要时微调几格。
 
+OCR 是可选的：没装 rapidocr（或 onnxruntime 起不来）时会跳过房间名识别，
+照样输出墙体地图，房间名到网页上手动加。
+
 用法：双击 auto_map.bat，或：
     python auto_map.py house.png
 """
@@ -25,6 +28,18 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent
 ROOM_WORDS = ["阳台", "厨房", "卧室", "卫生间", "客厅", "餐厅", "书房", "玄关", "主卧", "次卧", "儿童房", "储物间"]
+
+
+class OcrUnavailable(RuntimeError):
+    """OCR 依赖不可用（没装 rapidocr，或 onnxruntime 缺失/加载失败）。"""
+
+
+def _last_line(exc: BaseException) -> str:
+    """异常里最有信息量的那行（ModuleNotFoundError 的最后一行最直观）。"""
+    text = str(exc).strip()
+    if not text:
+        return type(exc).__name__
+    return text.splitlines()[-1].strip()[:160]
 
 
 def detect_walls(image_path: Path, cols: int) -> tuple[list[str], float, float, float, float]:
@@ -82,11 +97,20 @@ def detect_walls(image_path: Path, cols: int) -> tuple[list[str], float, float, 
 
 
 def detect_rooms(image_path: Path, x0: float, y0: float, cell_w: float, cell_h: float, cols: int, rows: int) -> dict[str, list[int]]:
-    """用 OCR 识别房间名，文字框中心映射到栅格。"""
-    from rapidocr_onnxruntime import RapidOCR
+    """用 OCR 识别房间名，文字框中心映射到栅格。
 
-    engine = RapidOCR()
-    result, _ = engine(str(image_path))
+    依赖缺失时抛 OcrUnavailable，由调用方决定降级（不是致命错误）。
+    """
+    try:
+        from rapidocr_onnxruntime import RapidOCR
+    except Exception as exc:          # 缺包、缺 onnxruntime、DLL 加载失败都走这里
+        raise OcrUnavailable(_last_line(exc)) from exc
+
+    try:
+        engine = RapidOCR()
+        result, _ = engine(str(image_path))
+    except Exception as exc:          # 模型文件缺失、推理失败等
+        raise OcrUnavailable(_last_line(exc)) from exc
     found: dict[str, list[int]] = {}
     for item in result or []:
         text = str(item[1]).strip()
@@ -125,7 +149,22 @@ def main() -> None:
     rows = len(grid)
 
     print("[2/3] 识别房间名...")
-    markers = detect_rooms(image, x0, y0, cw, ch, cols, rows)
+    ocr_state = "ok"
+    markers: dict[str, list[int]] = {}
+    try:
+        markers = detect_rooms(image, x0, y0, cw, ch, cols, rows)
+    except OcrUnavailable as exc:
+        ocr_state = "missing"
+        print(f"[警告] 跳过房间名识别（OCR 不可用：{exc}）")
+        print("       墙体已识别，房间名可在网页上手动添加；想自动识别先跑：")
+        print("       bash webapp/setup_deps.sh")
+        print("       或：sudo apt install -y python3-opencv && "
+              "python3 -m pip install --break-system-packages rapidocr-onnxruntime")
+    except Exception as exc:              # noqa: BLE001
+        ocr_state = "error"
+        print(f"[警告] 房间名识别出错（{type(exc).__name__}: {exc}），继续输出墙体地图")
+    if ocr_state == "ok" and not markers:
+        ocr_state = "empty"
 
     # 起点：取地图底部中间的可通行格（入户门通常在下方），没有则取左上角空白格
     mid_c = cols // 2
@@ -163,11 +202,20 @@ def main() -> None:
         "markers": markers,
         "marker_chars": chars,
         "auto_generated": True,
+        "ocr": ocr_state,
     }
     out = ROOT / "map.json"
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[3/3] 已保存 {out}")
-    print(f"      栅格 {cols}x{rows}，房间：{', '.join(markers)}")
+
+    rooms = [n for n in markers if n != "起点"]
+    if rooms:
+        print(f"      栅格 {cols}x{rows}，房间 {len(rooms)} 个：{'、'.join(rooms)}")
+    else:
+        print(f"      栅格 {cols}x{rows}，房间：没有识别到")
+        print("      → 没关系：网页第二步右侧输入房间名 → 点「新增」→ 在图上点一格放置")
+    if ocr_state != "ok":
+        print(f"      （房间名未自动识别：ocr={ocr_state}，见上面的警告）")
     print("      提示：可双击 build_map.bat 打开核对，微调少量格子")
 
 
