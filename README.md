@@ -1,4 +1,4 @@
-# PatrolScout · 室内巡检机器人（v1.0）
+# PatrolScout · 室内巡检机器人（v1.0.0）
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E.svg)](https://docs.ros.org/en/jazzy/)
@@ -9,7 +9,7 @@
 
 一个可以 30 分钟跑起来的具身智能入门 Demo：**自然语言 → 地图 → 路径规划 → 速度控制 → 仿真小车**，全链路纯 Python + ROS 2 + Gazebo，不需要训练任何模型。
 
-`scout` 是侦察兵，也是「出去探」这个动作。**v1.0 只会「认路 + 走过去」**——激光雷达、VLM、真实底盘都在后面逐步加，所以名字不带「新」，版本号带。版本演进见 [CHANGELOG.md](CHANGELOG.md)。
+`scout` 是侦察兵，也是「出去探」这个动作。**v1.0.0 只会「认路 + 走过去」**——激光雷达、VLM、真实底盘都在后面逐步加，所以名字不带「新」，版本号带。版本演进见 [CHANGELOG.md](CHANGELOG.md)。
 
 <!-- 建议在 GitHub 仓库首页替换成你自己录的 GIF，录制与转 GIF 方法见 docs/record-demo.md -->
 ![户型俯视图](docs/images/floorplan_top.png)
