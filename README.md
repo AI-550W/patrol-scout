@@ -1,4 +1,4 @@
-# PatrolScout · 室内巡检机器人（v1.0.0）
+# PatrolScout · 室内巡检机器人（v1.0.1）
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E.svg)](https://docs.ros.org/en/jazzy/)
@@ -9,7 +9,7 @@
 
 一个可以 30 分钟跑起来的具身智能入门 Demo：**自然语言 → 地图 → 路径规划 → 速度控制 → 仿真小车**，全链路纯 Python + ROS 2 + Gazebo，不需要训练任何模型。
 
-`scout` 是侦察兵，也是「出去探」这个动作。**v1.0.0 只会「认路 + 走过去」**——激光雷达、VLM、真实底盘都在后面逐步加，所以名字不带「新」，版本号带。版本演进见 [CHANGELOG.md](CHANGELOG.md)。
+`scout` 是侦察兵，也是「出去探」这个动作。**v1.0.1 只会「认路 + 走过去」**——激光雷达、VLM、真实底盘都在后面逐步加，所以名字不带「新」，版本号带。版本演进见 [CHANGELOG.md](CHANGELOG.md)。
 
 <!-- 建议在 GitHub 仓库首页替换成你自己录的 GIF，录制与转 GIF 方法见 docs/record-demo.md -->
 ![户型俯视图](docs/images/floorplan_top.png)
@@ -68,6 +68,48 @@
 
 ## 快速开始
 
+### 0. 最短路径：一页式网页（推荐，实测跑通）
+
+环境：**WSL2 + Ubuntu 24.04 + ROS 2 Jazzy + Gazebo Harmonic**。这三个的装法见 [docs/setup-wsl-ros2.md](docs/setup-wsl-ros2.md)，装完再往下走。
+
+在 **WSL 的 Ubuntu 终端**里按顺序敲（不是 Windows 的 PowerShell / cmd）：
+
+```bash
+# ① 进仓库。WSL 里访问 Windows 的 D 盘是 /mnt/d，换成你自己的路径
+cd /mnt/d/WorkBuddy/AsiaInfo/patrol-scout
+
+# ② 首次运行：装户型图识别依赖（幂等，装过会自动跳过）
+bash webapp/setup_deps.sh
+
+# ③ 清掉上次没退干净的仿真进程（第一次运行可以跳过）
+pkill -f "gz sim"; pkill -f parameter_bridge; pkill -f patrol_nav
+
+# ④ 启动网页服务
+bash webapp/run_webapp.sh
+```
+
+终端打出 `PatrolScout v1.0.1 · 户型图 → 3D 巡检` 和 `打开 http://localhost:8000` 就说明起来了。
+
+**接下来在 Windows 浏览器里开 http://localhost:8000**（Windows 和 WSL 共用 localhost，不用在 WSL 里装浏览器），页面上三步：
+
+1. 上传 `house.png` → 等几秒出栅格地图，识别不准就点格子改（涂墙 / 擦除 / 挪房间 / 增删房间）
+2. 点「打开 Gazebo」→ 桌面会弹出 Gazebo 窗口（**它是独立窗口，不能嵌进网页**）
+3. 输入「先去卫生间，再去厨房，最后去阳台」→ 点「开始巡检」→ 小车跑起来
+
+**换一条指令再点一次就行，Gazebo 不会关**；只有你改了地图，才会重建场景并重启 Gazebo。
+
+停止服务：终端里 `Ctrl+C`。端口被占就换一个：`bash webapp/run_webapp.sh --port 8080`。
+
+跑不起来先看这三条（完整清单在 [docs/troubleshooting.md](docs/troubleshooting.md)）：
+
+| 现象 | 原因 | 怎么办 |
+|---|---|---|
+| 脚本报 `$'\r': command not found` | 脚本被转成了 Windows 换行（CRLF） | 见排错第 8 条，一行 `sed` 修好 |
+| 页面一直「未检测到 Gazebo」/ 播放暂停乱跳 | 上次的 `gz sim`、`parameter_bridge` 没退干净 | 重跑上面第 ③ 行 |
+| 上传提示缺 `rapidocr` | 只影响自动认房间名，不影响墙体 | 网页第二步手动「新增」房间名即可 |
+
+---
+
 ### A. 零依赖：2D 仿真（Windows / macOS / Linux 都行）
 
 ```bash
@@ -113,7 +155,9 @@ bash gazebo/run_nav.sh "先去卫生间，再去厨房，最后去阳台"
 | `gazebo/test_move.sh` | 只测「车到底动不动」，分步给结论 |
 | `gazebo/restart_clean.sh` | 清残留进程 → 重新生成 → 重启 Gazebo |
 
-### D. 一页式网页（演示推荐）
+### D. 一页式网页：背后的实现细节
+
+跑法就是上面第 **0** 节那四条命令，这里只补它内部怎么做的，以及为什么换指令不用重启仿真。
 
 一条命令把「上传户型图 → 校对地图 → 打开 Gazebo → 说话开车」串到一个页面里：
 

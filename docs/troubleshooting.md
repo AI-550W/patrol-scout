@@ -108,19 +108,46 @@ bash gazebo/test_move.sh    # 发 0.3 m/s，对比前后里程计与位姿
 
 ---
 
-## 8. WSL 里 `bash: $'\r': command not found`
+## 8. WSL 里 `bash: $'\r': command not found`，接着 `cd: .../r/..: No such file`
 
-**原因**：Windows 上克隆/检出时把 `.sh` 转成了 CRLF。
+典型输出（跑 `bash webapp/run_webapp.sh` 时）：
 
-**改法**：仓库根目录的 `.gitattributes` 已强制：
+```
+webapp/run_webapp.sh: line 12: $'\r': command not found
+webapp/run_webapp.sh: line 14: cd: $'/mnt/d/.../webapp\r/..': No such file or directory
+: numeric argument required
+```
+
+**原因**：脚本是 Windows 换行（CRLF）。WSL 的 bash 会把行尾那个 `\r` 当成字符，于是 `$(cd "$(dirname "$0")" && pwd)` 算出来的路径末尾带了 `\r`，后面每一行 `cd` 全部失效，最后 `exit 1`。
+
+**根因通常是 git 的转换开关**，不是编辑器：`core.autocrlf=true` 时，git 在检出时会把仓库里的 LF **主动转成 CRLF**——哪怕 `.gitattributes` 里写了 `eol=lf`，只要文件是在这之前检出的、或者配置优先级压过了规则，落到磁盘上还是 CRLF。
+
+**三步修好**：
+
+```bash
+# ① 关掉仓库级自动转换，让 .gitattributes 唯一说了算
+git config core.autocrlf false
+
+# ② 把已有文件全部转回 LF（只对文本文件，.bat 别转）
+find . -type f \( -name "*.sh" -o -name "*.py" -o -name "*.md" -o -name "*.json" \
+  -o -name "*.yaml" -o -name "*.sdf" -o -name "*.html" -o -name "*.js" \) \
+  -not -path "./.git/*" | xargs sed -i 's/\r$//'
+
+# ③ 验证：列出来应该是空的
+grep -rlU $'\r' --include="*.sh" --include="*.py" . | grep -v "^./.git/"
+```
+
+仓库根目录的 `.gitattributes` 已经固定了规则，缺的是本地那份被转过的副本：
 
 ```gitattributes
 *.sh  text eol=lf
 *.py  text eol=lf
-*.bat text eol=crlf
+*.bat text eol=crlf     # cmd 需要 CRLF，这四个 .bat 不要转
 ```
 
-已经有问题的本地副本：`sed -i 's/\r$//' gazebo/*.sh`。
+> 只修 `gazebo/*.sh` 是不够的：`webapp/*.py`、`gen_gazebo_world.py` 同样会中招，Python 能容忍 CRLF 不报错，但 `.sh` 一定报错。所以用上面的 `find` 一次性清完。
+>
+> 顺手别做的事：用 Windows 记事本另存 `.sh`（会重新写成 CRLF）。VS Code 右下角看清是 `LF` 再保存。
 
 ---
 

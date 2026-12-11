@@ -1,5 +1,19 @@
 # 更新记录
 
+## v1.0.1 · 只在「跑起来」这一步上做的修复
+
+首次按 README 走完整流程时暴露的两个问题，不影响算法本身。
+
+**文档**
+
+- README 新增「0. 最短路径：一页式网页（实测跑通）」，把 WSL 里实际要敲的四条命令、Windows 侧开 `localhost:8000`、换指令不关 Gazebo 这三件事写成一节，放在四种跑法之前
+- 排错第 8 条重写：补上真实的报错链（`$'\r': command not found` → `cd: .../r/..: No such file` → `exit 1`）、根因是 `core.autocrlf=true` 而非编辑器，以及「关配置 + 全仓库转 LF + 验证」三步命令
+
+**修复**
+
+- 仓库级 `core.autocrlf` 设为 `false`，`.gitattributes` 的 `eol=lf` 从此是唯一依据
+- 8 个被转成 CRLF 的文本文件统一回 LF（`webapp/run_webapp.sh`、`webapp/server.py`、`webapp/mock_server.py`、`gazebo/gen_gazebo_world.py`、`README.md`、`docs/setup-wsl-ros2.md`、`webapp/static/index.html`、`web3d/scene_data.js`），四个 `.bat` 保持 CRLF 未动
+
 ## v1.0.0 · 首个可跑版本
 
 **一句话**：给一张户型图、说一句话，小车在 3D 房子里自己走过去。
