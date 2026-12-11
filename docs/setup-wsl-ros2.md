@@ -115,6 +115,13 @@ s|http://security.ubuntu.com/ubuntu|https://mirrors.tuna.tsinghua.edu.cn/ubuntu|
 sudo apt update
 ```
 
+ROS 2 的源也在国外，装 `ros-jazzy-desktop` 前可以一起换（第 3 节写完 `ros2.list` 之后执行）：
+
+```bash
+sudo sed -i 's|packages.ros.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/ros2.list
+sudo apt update
+```
+
 pip 慢的话：
 
 ```bash
