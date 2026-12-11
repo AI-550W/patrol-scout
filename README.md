@@ -1,8 +1,15 @@
-# 室内巡检机器人 Demo · 户型图 → 3D 仿真 → 一句话巡检
+# PatrolScout · 室内巡检机器人（v1.0）
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E.svg)](https://docs.ros.org/en/jazzy/)
+[![Gazebo](https://img.shields.io/badge/Gazebo-Harmonic-orange.svg)](https://gazebosim.org/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
 
 > 给一张户型图，说一句「先去卫生间，再去厨房，最后去阳台」，小车就在 3D 房子里自己走过去。
 
 一个可以 30 分钟跑起来的具身智能入门 Demo：**自然语言 → 地图 → 路径规划 → 速度控制 → 仿真小车**，全链路纯 Python + ROS 2 + Gazebo，不需要训练任何模型。
+
+`scout` 是侦察兵，也是「出去探」这个动作。**v1.0 只会「认路 + 走过去」**——激光雷达、VLM、真实底盘都在后面逐步加，所以名字不带「新」，版本号带。版本演进见 [CHANGELOG.md](CHANGELOG.md)。
 
 <!-- 建议在 GitHub 仓库首页替换成你自己录的 GIF，录制与转 GIF 方法见 docs/record-demo.md -->
 ![户型俯视图](docs/images/floorplan_top.png)
@@ -145,7 +152,7 @@ bash webapp/setup_deps.sh          # 一次装齐，幂等
 ## 目录结构
 
 ```
-indoor_patrol_robot/
+patrol-scout/
 ├── config.json                  # 房间名、栅格列数、默认指令
 ├── house.png                    # 户型图原图
 ├── map.json                     # 栅格地图（自动生成，可手工微调）

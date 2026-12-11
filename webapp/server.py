@@ -47,7 +47,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 WEBAPP = Path(__file__).resolve().parent
-ROOT = WEBAPP.parent                      # indoor_patrol_robot/
+ROOT = WEBAPP.parent                      # patrol-scout/
 GAZEBO = ROOT / "gazebo"
 STATIC = WEBAPP / "static"
 UPLOADS = WEBAPP / "uploads"

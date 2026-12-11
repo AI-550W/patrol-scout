@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-ROOT = Path(__file__).resolve().parent.parent          # indoor_patrol_robot/
+ROOT = Path(__file__).resolve().parent.parent          # patrol-scout/
 WEBAPP = Path(__file__).resolve().parent
 STATIC = WEBAPP / "static"
 UPLOADS = WEBAPP / "uploads"

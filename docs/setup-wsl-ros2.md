@@ -134,7 +134,7 @@ export DISPLAY=$(grep nameserver /etc/resolv.conf | awk '{print $2}'):0
 ## 7. 跑本仓库
 
 ```bash
-cd /mnt/d/你的路径/indoor_patrol_robot     # 仓库所在的 Windows 盘
+cd /mnt/d/你的路径/patrol-scout     # 仓库所在的 Windows 盘
 
 python3 gazebo/gen_gazebo_world.py         # 生成 3D 世界（仓库已带 house.sdf，可跳过）
 
