@@ -185,7 +185,7 @@ indoor_patrol_robot/
 │   ├── test_move.sh             # 运动自检
 │   └── restart_clean.sh         # 一键清场重启
 │
-└── docs/                        # 架构说明、环境搭建、录制说明
+└── docs/                        # 架构 / 环境搭建 / 录屏 / 排错记录
 ```
 
 ---
@@ -229,6 +229,9 @@ indoor_patrol_robot/
 
 **Q：为什么不用 Nav2？**
 Nav2 是完整导航栈，但配置成本高。这个 Demo 用 200 行 A\* + Pure Pursuit 把闭环讲清楚；需要动态避障、多传感器融合时再迁移到 Nav2，`RobotBase` 接口不用动。
+
+**Q：车不动 / 界面发橙 / 第二条任务失败？**
+这些都踩过，原因和改法逐条写在 **[docs/troubleshooting.md](docs/troubleshooting.md)**（关节 effort 为 0、零穿透、差速车缺支点、自定义 `<gui>` 覆盖默认插件、`/clock` 未桥导致按真实时间积分等 11 条）。
 
 **Q：WSL 里 Gazebo 黑屏 / 卡顿？**
 `run_gazebo.sh` 已设 `LIBGL_ALWAYS_SOFTWARE=1` 走软件渲染。核显机器 RTF 会低于 1，属于正常，导航按仿真时间走，不影响正确性。
