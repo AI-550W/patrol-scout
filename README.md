@@ -50,6 +50,8 @@
          └──────────────────────────────────────────────────────────┘
 ```
 
+![分层架构](docs/images/arch_gazebo_ros2.png)
+
 > 更详细的组件与数据流说明见 [docs/architecture.md](docs/architecture.md)。
 
 ---
