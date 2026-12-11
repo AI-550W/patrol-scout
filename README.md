@@ -90,7 +90,7 @@ bash webapp/run_webapp.sh
 
 终端打出 `PatrolScout v1.0.1 · 户型图 → 3D 巡检` 和 `打开 http://localhost:8000` 就说明起来了。
 
-**接下来在 Windows 浏览器里开 http://localhost:8000**（Windows 和 WSL 共用 localhost，不用在 WSL 里装浏览器），页面上三步：
+**接下来在 Windows 浏览器里开 `http://localhost:8000`**（Windows 和 WSL 共用 localhost，不用在 WSL 里装浏览器），页面上三步：
 
 1. 上传 `house.png` → 等几秒出栅格地图，识别不准就点格子改（涂墙 / 擦除 / 挪房间 / 增删房间）
 2. 点「打开 Gazebo」→ 桌面会弹出 Gazebo 窗口（**它是独立窗口，不能嵌进网页**）
