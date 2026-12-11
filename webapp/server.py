@@ -612,9 +612,9 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "PatrolWeb/2.0"
     protocol_version = "HTTP/1.1"
 
-    def log_message(self, fmt, *args):      # 安静：只记 API 请求
-        if "/api/" in (args[0] if args else ""):
-            log(f"[http] {args[0]}", "")
+    def log_message(self, fmt, *args):      # 关掉默认访问日志
+        # 不能把每个 API 请求都写进网页日志：状态轮询 4 秒一次，会把导航日志埋掉。
+        pass
 
     # ---------- 输出工具 ----------
     def _send(self, code: int, body: bytes, ctype: str) -> None:
