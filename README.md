@@ -87,7 +87,7 @@
 
 ```bash
 # ① 进仓库。WSL 里访问 Windows 的 D 盘是 /mnt/d，换成你自己的路径
-cd /mnt/d/WorkBuddy/AsiaInfo/patrol-scout
+cd /mnt/d/patrol-scout
 
 # ② 首次运行：装户型图识别依赖（幂等，装过会自动跳过）
 bash webapp/setup_deps.sh
