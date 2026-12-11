@@ -205,7 +205,7 @@
           <div class="rooms" id="room-list"></div>
           <div class="btns">
             <button id="btn-save" class="ghost">保存地图</button>
-            <button id="btn-world" class="primary">打开 Gazebo 看效果 →</button>
+            <button id="btn-world" class="primary">打开 Gazebo</button>
           </div>
           <div class="hint" id="map-meta" style="margin-top:8px"></div>
         </div>
@@ -592,7 +592,7 @@
       toast("打开失败：" + e.message, 6000);
     } finally {
       btn.disabled = false;
-      btn.textContent = "打开 Gazebo 看效果 →";
+      btn.textContent = "打开 Gazebo";
     }
   };
 
@@ -672,6 +672,7 @@
     setSimState(cold ? "正在打开 Gazebo…" : "启动中…", "on");
     if (cold) $("sim-sub").textContent = "首次启动约 10~20 秒，Gazebo 窗口会自己弹出来";
     addLog("提交指令：" + instruction, "start");
+    openPose();            /* 先接上日志流：Gazebo 冷启动那十几秒的过程也能看到 */
     try {
       const r = await api("/api/patrol", {
         method: "POST",
@@ -682,7 +683,6 @@
       state.tasks = r.tasks || [];
       renderTasks();
       Sim3D.clearTrace();
-      openPose();
       setSimState("巡检中", "on");
       $("sim-sub").textContent = r.gazebo_restarted
         ? "已为这张地图重建场景，Gazebo 正在运行"
