@@ -13,7 +13,8 @@
 `scout` 是侦察兵，也是「出去探」这个动作。**v1.0.1 只会「认路 + 走过去」**——激光雷达、VLM、真实底盘都在后面逐步加，所以名字不带「新」，版本号带。版本演进见 [CHANGELOG.md](CHANGELOG.md)。
 
 <!-- 建议在 GitHub 仓库首页替换成你自己录的 GIF，录制与转 GIF 方法见 docs/record-demo.md -->
-![户型俯视图](docs/images/floorplan_top.png)
+![户型俯视图](<img width="480" height="253" alt="b1fb48ea2ffc4980875e03c71df1f9e5 gif~tplv-a9rns2rl98-image" src="https://github.com/user-attachments/assets/ec417e75-5b59-40f4-810a-46158d350fb7" />
+)
 
 ---
 
